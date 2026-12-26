@@ -3,7 +3,7 @@
   const kategorien = Suche.kategorien(SPIELE);
   let kategorie = '';
 
-  // Suche und Filter stehen in der Adresse, damit sie nach dem Spielen noch da sind
+  // Suche und Filter stehen in der Adresse, damit sie beim Neuladen noch da sind
   function ausAdresse() {
     const p = new URLSearchParams(location.search);
     $('suche').value = p.get('suche') || '';
@@ -23,7 +23,7 @@
   }
 
   function karte(s) {
-    const titel = el('h2', {}, el('a', { href: 'spielen.html?spiel=' + encodeURIComponent(s.id) }, s.name));
+    const titel = el('h2', {}, el('a', { href: s.adresse, target: '_blank', rel: 'noopener', ariaLabel: s.name + ', öffnet in einem neuen Tab' }, s.name));
     const merkmale = el('p', { className: 'merkmale' }, s.kategorien.join(', '));
     if (s.alter) merkmale.prepend(el('b', {}, s.alter), ' ');
     return el('li', {},

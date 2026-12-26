@@ -1,6 +1,6 @@
 // Alle Spiele der Website. Ein neues Spiel braucht nur einen weiteren Eintrag,
 // neue Kategorien erscheinen dann von selbst als Filter.
-//   id          kurzer Name für die Adresse
+//   id          kurzer, eindeutiger Name
 //   adresse     Startseite des Spiels, dort wird immer die neueste Fassung geladen
 //   bild        Bild im Format 16:10
 //   kategorien  danach wird gefiltert

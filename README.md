@@ -1,6 +1,6 @@
 # Games
 
-Eine Website mit allen Spielen. Man kann sie durchsuchen, nach Kategorien filtern und direkt im Browser spielen.
+Eine Website mit allen Spielen. Man kann sie durchsuchen, nach Kategorien filtern und direkt im Browser spielen. Ein Klick öffnet das Spiel in einem neuen Tab.
 
 **Spielen:** <https://froese-a.github.io/Games/>
 
