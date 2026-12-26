@@ -1,0 +1,40 @@
+// Alle Spiele der Website. Ein neues Spiel braucht nur einen weiteren Eintrag,
+// neue Kategorien erscheinen dann von selbst als Filter.
+//   id          kurzer Name für die Adresse
+//   adresse     Startseite des Spiels, im Ordner spiele/ oder auf einer anderen Seite
+//   bild        Bild im Format 16:10
+//   kategorien  danach wird gefiltert
+//   suchworte   zusätzliche Wörter, die die Suche findet
+const SPIELE = [
+  {
+    id: 'fast-and-life',
+    name: 'Fast and Life',
+    text: 'Fahr frei durch eine erfundene Version von Las Vegas, gewinne Rennen und kauf dir neue Autos. Auch online mit anderen.',
+    adresse: 'https://froese-a.github.io/Fast-and-Life/',
+    bild: 'bilder/fast-and-life.jpg',
+    bildtext: 'Gelbes Auto auf einer Kreuzung in der Stadt',
+    kategorien: ['Autos', 'Rennen', 'Open World', 'Online', '3D'],
+    alter: 'Ab 16',
+    suchworte: 'autospiel autorennen stadt polizei kasino casino stunt stuntpark rampe flugzeug boot tuning mehrspieler multiplayer vegas',
+  },
+  {
+    id: 'ridge-rascals',
+    name: 'Ridge Rascals',
+    text: 'Fahr über steile Hügel, bis der Sprit ausgeht. Mit gesammelten Kronkorken schaltest du 56 Fahrzeuge und 26 Strecken frei.',
+    adresse: 'spiele/ridge-rascals/index.html',
+    bild: 'bilder/ridge-rascals.jpg',
+    bildtext: 'Türkises Auto fährt einen grünen Hügel hinauf, dahinter Berge',
+    kategorien: ['Autos', 'Geschicklichkeit', '2D'],
+    suchworte: 'hillclimb hill climb racing berge auto motorrad laster panzer tuning physik rico fahrspiel',
+  },
+  {
+    id: 'farm-tycoon',
+    name: 'Farm Tycoon',
+    text: 'Ernte Getreide, versorge Tiere, geh angeln und verkauf alles im Hofladen, bis aus dem kleinen Hof ein großer wird.',
+    adresse: 'spiele/farm-tycoon/index.html',
+    bild: 'bilder/farm-tycoon.jpg',
+    bildtext: 'Bauernhof von oben mit Feldern, Tieren und Hofladen',
+    kategorien: ['Aufbau', 'Tiere', '3D'],
+    suchworte: 'bauernhof bauer traktor kuh huhn schaf schwein mais weizen angeln fische laden simulation idle landwirtschaft',
+  },
+];

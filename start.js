@@ -1,0 +1,57 @@
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const kategorien = Suche.kategorien(SPIELE);
+  let kategorie = '';
+
+  // Suche und Filter stehen in der Adresse, damit sie nach dem Spielen noch da sind
+  function ausAdresse() {
+    const p = new URLSearchParams(location.search);
+    $('suche').value = p.get('suche') || '';
+    kategorie = kategorien.includes(p.get('kategorie')) ? p.get('kategorie') : '';
+  }
+  function inAdresse() {
+    const p = new URLSearchParams();
+    if ($('suche').value.trim()) p.set('suche', $('suche').value.trim());
+    if (kategorie) p.set('kategorie', kategorie);
+    try { history.replaceState(null, '', p.size ? '?' + p : location.pathname); } catch { /* manche Browser sperren das */ }
+  }
+
+  function el(tag, eigenschaften = {}, ...kinder) {
+    const e = Object.assign(document.createElement(tag), eigenschaften);
+    e.append(...kinder);
+    return e;
+  }
+
+  function karte(s) {
+    const titel = el('h2', {}, el('a', { href: 'spielen.html?spiel=' + encodeURIComponent(s.id) }, s.name));
+    const merkmale = el('p', { className: 'merkmale' }, s.kategorien.join(', '));
+    if (s.alter) merkmale.prepend(el('b', {}, s.alter), ' ');
+    return el('li', {},
+      el('img', { src: s.bild, alt: s.bildtext, width: 960, height: 600 }),
+      titel, el('p', {}, s.text), merkmale,
+      el('span', { className: 'spielen', ariaHidden: 'true' }, 'Spielen'));
+  }
+
+  for (const k of ['', ...kategorien]) {
+    const knopf = el('button', { type: 'button' }, k || 'Alle');
+    knopf.dataset.kategorie = k;
+    knopf.addEventListener('click', () => { kategorie = k; zeige(); });
+    $('filter').append(knopf);
+  }
+
+  function zeige() {
+    const treffer = Suche.finde(SPIELE, $('suche').value, kategorie);
+    $('liste').replaceChildren(...treffer.map(karte));
+    $('leer').hidden = treffer.length > 0;
+    $('anzahl').textContent = treffer.length === 1 ? '1 Spiel' : `${treffer.length} Spiele`;
+    for (const b of $('filter').children) b.setAttribute('aria-pressed', b.dataset.kategorie === kategorie);
+    inAdresse();
+  }
+
+  $('suche').addEventListener('input', zeige);
+  $('suchform').addEventListener('submit', (e) => { e.preventDefault(); $('suche').blur(); });
+  $('alle').addEventListener('click', () => { $('suche').value = ''; kategorie = ''; zeige(); $('suche').focus(); });
+
+  ausAdresse();
+  zeige();
+})();

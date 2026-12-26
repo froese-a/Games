@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Games: Spiele direkt im Browser</title>
+<meta name="description" content="Farm Tycoon, Ridge Rascals und Fast and Life kostenlos im Browser spielen, am Computer und auf dem Handy.">
+<meta name="theme-color" content="#ffcf33">
+<link rel="icon" href="bilder/symbol.svg">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<header>
+  <h1>Games</h1>
+  <form id="suchform" role="search">
+    <label for="suche">Spiel suchen</label>
+    <input id="suche" type="search" placeholder="Zum Beispiel Auto oder Bauernhof" autocomplete="off" enterkeyhint="search">
+  </form>
+  <div id="filter" role="group" aria-label="Nach Kategorie filtern"></div>
+</header>
+<main>
+  <p id="anzahl" role="status"></p>
+  <ul id="liste"></ul>
+  <div id="leer" hidden>
+    <p>Dazu gibt es kein Spiel. Versuch ein anderes Wort oder eine andere Kategorie.</p>
+    <button id="alle" type="button">Alle Spiele zeigen</button>
+  </div>
+  <noscript>Zum Suchen und Spielen muss JavaScript im Browser eingeschaltet sein.</noscript>
+</main>
+<script src="spiele.js"></script>
+<script src="suche.js"></script>
+<script src="start.js"></script>
+</body>
+</html>
