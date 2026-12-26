@@ -2,21 +2,19 @@
 
 Eine Website mit allen Spielen. Man kann sie durchsuchen, nach Kategorien filtern und direkt im Browser spielen.
 
-**Ansehen:** Repository herunterladen und `index.html` öffnen. Es muss nichts installiert werden. Fast and Life braucht Internet.
+**Spielen:** <https://froese-a.github.io/Games/>
 
-| Spiel | Woher es kommt |
+Die Spiele liegen in ihren eigenen Repositories und werden von ihrer eigenen Adresse geladen. Änderungen dort erscheinen hier von selbst.
+
+| Spiel | Repository |
 | --- | --- |
-| Farm Tycoon | Kopie aus [Farm-tycoon](https://github.com/froese-a/Farm-tycoon) in `spiele/farm-tycoon` |
-| Ridge Rascals | Kopie aus [Hillclimb-Racing](https://github.com/froese-a/Hillclimb-Racing) in `spiele/ridge-rascals` |
-| Fast and Life | läuft auf <https://froese-a.github.io/Fast-and-Life/> und wird von dort eingebunden, ist also immer aktuell |
-
-## Kopien aktualisieren
-
-Änderungen an Farm Tycoon und Ridge Rascals gehören in deren eigene Repositories. Danach holt `sh werkzeug/spiele-aktualisieren.sh` die neueste Fassung hierher.
+| Farm Tycoon | [Farm-tycoon](https://github.com/froese-a/Farm-tycoon) |
+| Ridge Rascals | [Hillclimb-Racing](https://github.com/froese-a/Hillclimb-Racing) |
+| Fast and Life | [Fast-and-Life](https://github.com/froese-a/Fast-and-Life) |
 
 ## Neues Spiel aufnehmen
 
-Spiel in einen Ordner unter `spiele/` legen, ein Bild (960 × 600) unter `bilder/` und einen Eintrag in `spiele.js`. Neue Kategorien erscheinen von selbst als Filter.
+Das Spiel in seinem Repository mit GitHub Pages veröffentlichen, dann hier ein Bild (960 × 600) unter `bilder/` legen und einen Eintrag mit der Adresse in `spiele.js` machen. Neue Kategorien erscheinen von selbst als Filter.
 
 ## Veröffentlichen
 

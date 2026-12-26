@@ -1,7 +1,7 @@
 // Alle Spiele der Website. Ein neues Spiel braucht nur einen weiteren Eintrag,
 // neue Kategorien erscheinen dann von selbst als Filter.
 //   id          kurzer Name für die Adresse
-//   adresse     Startseite des Spiels, im Ordner spiele/ oder auf einer anderen Seite
+//   adresse     Startseite des Spiels, dort wird immer die neueste Fassung geladen
 //   bild        Bild im Format 16:10
 //   kategorien  danach wird gefiltert
 //   suchworte   zusätzliche Wörter, die die Suche findet
@@ -21,7 +21,7 @@ const SPIELE = [
     id: 'ridge-rascals',
     name: 'Ridge Rascals',
     text: 'Fahr über steile Hügel, bis der Sprit ausgeht. Mit gesammelten Kronkorken schaltest du 56 Fahrzeuge und 26 Strecken frei.',
-    adresse: 'spiele/ridge-rascals/index.html',
+    adresse: 'https://froese-a.github.io/Hillclimb-Racing/',
     bild: 'bilder/ridge-rascals.jpg',
     bildtext: 'Türkises Auto fährt einen grünen Hügel hinauf, dahinter Berge',
     kategorien: ['Autos', 'Geschicklichkeit', '2D'],
@@ -31,7 +31,7 @@ const SPIELE = [
     id: 'farm-tycoon',
     name: 'Farm Tycoon',
     text: 'Ernte Getreide, versorge Tiere, geh angeln und verkauf alles im Hofladen, bis aus dem kleinen Hof ein großer wird.',
-    adresse: 'spiele/farm-tycoon/index.html',
+    adresse: 'https://froese-a.github.io/Farm-tycoon/',
     bild: 'bilder/farm-tycoon.jpg',
     bildtext: 'Bauernhof von oben mit Feldern, Tieren und Hofladen',
     kategorien: ['Aufbau', 'Tiere', '3D'],
