@@ -2,6 +2,7 @@
   const $ = (id) => document.getElementById(id);
   const kategorien = Suche.kategorien(SPIELE);
   let kategorie = '';
+  let fortschritt = {};   // aus dem Konto, je Spiel ein kurzer Text
 
   // Suche und Filter stehen in der Adresse, damit sie beim Neuladen noch da sind
   function ausAdresse() {
@@ -29,6 +30,7 @@
     return el('li', {},
       el('img', { src: s.bild, alt: s.bildtext, width: 960, height: 600 }),
       titel, el('p', {}, s.text), merkmale,
+      ...(fortschritt[s.id] ? [el('p', { className: 'stand' }, 'In deinem Konto: ', el('b', {}, fortschritt[s.id]))] : []),
       el('span', { className: 'spielen', ariaHidden: 'true' }, 'Spielen'));
   }
 
@@ -54,4 +56,18 @@
 
   ausAdresse();
   zeige();
+
+  // Anmeldung, gilt für alle Spiele
+  async function ladeFortschritt() {
+    fortschritt = await GamesKonto.fortschritt();
+    zeige();
+  }
+  $('konto').addEventListener('click', () => GamesKonto.oeffne());
+  GamesKonto.seite(() => {
+    const name = GamesKonto.angemeldet();
+    $('konto').textContent = name ? 'Konto: ' + name : 'Anmelden';
+    ladeFortschritt();
+  });
+  // Zurück aus einem Spiel, das in einem anderen Tab lief
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) ladeFortschritt(); });
 })();
