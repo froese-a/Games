@@ -11,6 +11,7 @@ Die Spiele liegen in ihren eigenen Repositories und werden von ihrer eigenen Adr
 | Farm Tycoon | [Farm-tycoon](https://github.com/froese-a/Farm-tycoon) |
 | Ridge Rascals | [Hillclimb-Racing](https://github.com/froese-a/Hillclimb-Racing) |
 | Fast and Life | [Fast-and-Life](https://github.com/froese-a/Fast-and-Life) |
+| Neon Stunt | [Rider](https://github.com/froese-a/Rider) |
 
 ## Games-Konto
 

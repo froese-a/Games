@@ -37,4 +37,14 @@ const SPIELE = [
     kategorien: ['Aufbau', 'Tiere', '3D'],
     suchworte: 'bauernhof bauer traktor kuh huhn schaf schwein mais weizen angeln fische laden simulation idle landwirtschaft',
   },
+  {
+    id: 'neon-stunt',
+    name: 'Neon Stunt',
+    text: 'Gib mit einem Finger Gas, dreh in der Luft Rückwärtssaltos und lande auf den Rädern. 16 Level und ein Endlosmodus.',
+    adresse: 'https://froese-a.github.io/Rider/',
+    bild: 'bilder/neon-stunt.jpg',
+    bildtext: 'Motorrad springt nachts über eine Lücke in einer leuchtenden Straße, dahinter eine Stadt',
+    kategorien: ['Motorrad', 'Geschicklichkeit', '2D'],
+    suchworte: 'rider bike moped stunts salto flip looping rampe neon arcade endlos ein finger handy hochformat',
+  },
 ];
