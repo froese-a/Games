@@ -1,14 +1,14 @@
 // Prüft das Games-Konto in allen Spielen mit nachgestellten Konten (Firebase-Emulator, kein echtes Konto).
-// Die Repositories farm-tycoon, hillclimb-racing und fast-and-life müssen neben diesem liegen.
+// Die Repositories farm-tycoon, hillclimb-racing, fast-and-life und rider müssen neben diesem liegen.
 // 1. firebase emulators:start --project demo-games   (Auth auf 9099, Firestore auf 8080)
 // 2. node test/konto.test.js [ordner für bilder]   (braucht Playwright mit Chromium)
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const OBEN = path.join(__dirname, '..', '..'), BILDER = process.argv[2], P = 'demo-games', PORT = 8013;
-const ORDNER = { Games: path.join(__dirname, '..'), 'Farm-tycoon': path.join(OBEN, 'farm-tycoon'), 'Hillclimb-Racing': path.join(OBEN, 'hillclimb-racing'), 'Fast-and-Life': path.join(OBEN, 'fast-and-life', 'web') };
+const ORDNER = { Games: path.join(__dirname, '..'), 'Farm-tycoon': path.join(OBEN, 'farm-tycoon'), 'Hillclimb-Racing': path.join(OBEN, 'hillclimb-racing'), 'Fast-and-Life': path.join(OBEN, 'fast-and-life', 'web'), Rider: path.join(OBEN, 'rider') };
 const CFG = { apiKey: 'fake', authDomain: P + '.firebaseapp.com', projectId: P, testAuth: 'http://127.0.0.1:9099', testFirestore: 'http://127.0.0.1:8080', testTakt: 1000 };
 const FS = `http://127.0.0.1:8080/v1/projects/${P}/databases/(default)/documents/`;
-const B = `http://127.0.0.1:${PORT}/`, FARM = 'farm-tycoon-v1', RIDGE = 'kraxelkiste.v1';
+const B = `http://127.0.0.1:${PORT}/`, FARM = 'farm-tycoon-v1', RIDGE = 'kraxelkiste.v1', NEON = 'rider2.stand';
 const MINI = '<!DOCTYPE html><meta charset=utf-8><canvas id=canvas></canvas><script src="konto.js"></script><script>window.gestartet=false;Konto.starten({startGame:async()=>{window.gestartet=true}},{});</script>';
 const ART = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
 let rot = 0;
@@ -65,6 +65,8 @@ let b;
   };
   const farmGeld = (p) => p.waitForFunction(() => window.game).then(() => p.evaluate(() => game.sim.s.money));
   const ridgeGeld = (p) => p.evaluate(() => KK.Stand.d.konto);
+  const neonStand = (p) => p.waitForFunction(() => window.__rider).then(() => p.evaluate(() => [__rider.garage.gems, __rider.garage.bike, document.querySelector('#mLevel b').textContent].join(' ')));
+  const NEONPFAD = (u) => `fortschritt/${u}/spiele/neon-stunt`;
   const FARMPFAD = (u) => `fortschritt/${u}/spiele/farm-tycoon`;
   const uidVon = (p) => p.evaluate(() => firebase.auth().currentUser.uid);
 
@@ -80,6 +82,12 @@ let b;
   await setze(ridge, RIDGE, (s) => { s.konto = 777; s.gesamt = 900; });
   ok(await ridgeGeld(ridge) === 777, 'Ridge Rascals spielt ohne Konto wie bisher');
   await ridge.close();
+  // Neon Stunt hatte früher für jeden Wert einen eigenen Eintrag
+  let neon = await seite(A, 'Rider/');
+  await neon.evaluate(() => { GamesKonto.ruht = true; localStorage.removeItem('rider2.stand'); Object.entries({ levels: { 0: 100, 1: 40 }, best: 55, hints: 3, garage: { gems: 120, bikes: [0, 1], trails: [0], bike: 1, trail: 0 }, sel: { mode: 'level', i: 1 }, opts: { sound: false } }).forEach(([k, v]) => { localStorage['rider2.' + k] = JSON.stringify(v); }); });
+  await neon.reload();
+  ok(await neonStand(neon) === '120 1 Level 2' && await neon.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('rider2.')).sort().join()) === 'rider2.opts,rider2.stand', 'Neon Stunt übernimmt den bisherigen Fortschritt');
+  await neon.close();
 
   const games = await seite(A, 'Games/');
   await games.locator('#konto').click();
@@ -96,12 +104,15 @@ let b;
   ok(await farmGeld(farm) === 1234, 'der Hof bleibt dabei erhalten');
   ridge = await seite(A, 'Hillclimb-Racing/'); await drin(ridge);
   ok((await bis(() => imKonto(`fortschritt/${uid}/spiele/ridge-rascals`)))?.info.stringValue === '777 Taler und 1 Fahrzeug', 'Ridge Rascals auch');
+  neon = await seite(A, 'Rider/'); await drin(neon);
+  ok((await bis(() => imKonto(NEONPFAD(uid))))?.info.stringValue === '1 Level geschafft, 120 Diamanten', 'Neon Stunt auch');
+  ok(await neon.locator('#konto').textContent() === name, 'und zeigt den Namen');
   const fal = await seite(A, 'Fast-and-Life/mini.html'); await fal.waitForFunction('window.gestartet');
   ok(await fal.evaluate(() => Konto.angemeldet()) === name, 'Fast and Life ist auch angemeldet');
   await fal.evaluate(() => { Konto.speichern('[player]\n\nmoney=45000\nowned=["pico"]\nraces_won=0\n'); return Konto.zurKartenwahl(''); });
   await bis(async () => (await imKonto('spielstaende/' + uid)).text.stringValue.includes('45000'));
   await games.reload();
-  ok(await games.locator('.stand').nth(2).waitFor().then(() => true, () => false) && (await games.locator('.stand').allTextContents()).join('|') === 'In deinem Konto: 45.000 $|In deinem Konto: 777 Taler und 1 Fahrzeug|In deinem Konto: 1.234 Münzen', 'die Games-Seite zeigt den Fortschritt aller drei Spiele');
+  ok(await games.locator('.stand').nth(3).waitFor().then(() => true, () => false) && (await games.locator('.stand').allTextContents()).join('|') === 'In deinem Konto: 45.000 $|In deinem Konto: 777 Taler und 1 Fahrzeug|In deinem Konto: 1.234 Münzen|In deinem Konto: 1 Level geschafft, 120 Diamanten', 'die Games-Seite zeigt den Fortschritt aller vier Spiele');
   if (BILDER) await games.screenshot({ path: BILDER + '/games.png', fullPage: true });
 
   // ---- Zweites Gerät, Anmeldung im Spiel
@@ -112,6 +123,19 @@ let b;
   ok(true, 'zweites Gerät: Anmelden in Farm Tycoon bringt den Hof aus dem Konto');
   const ridgeC = await seite(C, 'Hillclimb-Racing/');
   await ridgeC.waitForFunction(() => window.KK?.Stand?.d.konto === 777); ok(true, 'und Ridge Rascals ist dort ohne neue Anmeldung dabei');
+  const neonC = await seite(C, 'Rider/');
+  await neonC.waitForFunction(() => window.__rider?.garage.gems === 120 && GamesKonto.angemeldet());
+  ok(await neonStand(neonC) === '120 1 Level 2', 'Neon Stunt bringt Diamanten, Bike und Level aus dem Konto mit');
+  await neon.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));  // ohne Bildschirm meldet der Browser den Wechsel nicht
+  await neon.getByText('Du spielst gerade woanders').waitFor(); ok(true, 'Neon Stunt hört auf dem ersten Gerät auf zu speichern');
+  await neonC.bringToFront();
+  await neonC.locator('#home .garage').click(); await neonC.locator('#shop button').nth(0).click(); await neonC.locator('#buy').click();
+  ok(await bis(async () => JSON.parse((await imKonto(NEONPFAD(uid))).text.stringValue).garage.bike === 0), 'ein Wechsel in der Garage kommt ins Konto');
+  await neonC.locator('#dGarage .close').click();
+  await neonC.locator('.settings').click(); await neonC.locator('#wipe').click(); await neonC.locator('#wipe').click();
+  ok(await bis(async () => (await imKonto(NEONPFAD(uid))).info.stringValue === '0 Level geschafft, 0 Diamanten'), 'Spielstand zurücksetzen gilt auch im Konto');
+  await setze(neonC, NEON, (s) => { s.garage.gems = 70; }); await drin(neonC);
+  await neonC.locator('#play').click(); await neonC.waitForTimeout(300);
   await farm.bringToFront();
   await farm.getByText('Du spielst gerade woanders').waitFor(); ok(true, 'erstes Gerät hört auf zu speichern und sagt Bescheid');
   await farmC.evaluate(() => { game.sim.s.money = 5000; });
@@ -154,6 +178,8 @@ let b;
   await gamesC.waitForFunction(() => !GamesKonto.angemeldet());
   ok(await gamesC.locator('.stand').count() === 0, 'Abmelden auf der Games-Seite');
   await farmC.waitForFunction(() => window.game?.sim.s.money === 0 && !GamesKonto.angemeldet()); ok(true, 'der offene Hof ist danach leer');
+  await neonC.waitForFunction(() => window.__rider?.garage.gems === 0 && !GamesKonto.angemeldet());
+  ok(await neonC.locator('#konto').textContent() === 'Anmelden', 'Neon Stunt auch');
   await farmC.evaluate(() => { game.sim.s.money = 50; game.sim.s.stats.earned = 50; });
   await farmC.waitForFunction(() => JSON.parse(localStorage['farm-tycoon-v1']).money === 50);
   if (await gamesC.locator('.zu').count() === 0) await gamesC.locator('#konto').click();
@@ -211,11 +237,12 @@ let b;
   const F = await geraet(); await F.route('**/Games/**', zu);
   const farmF = await seite(F, 'Farm-tycoon/'); await farmF.waitForFunction(() => window.game);
   const ridgeF = await seite(F, 'Hillclimb-Racing/');
-  ok(await farmF.locator('#konto').isHidden() && await ridgeF.locator('#kontoKnopf').isHidden(), 'ohne konto.js laufen beide Spiele wie bisher');
+  const neonF = await seite(F, 'Rider/'); await neonF.locator('#play').click();
+  ok(await farmF.locator('#konto').isHidden() && await ridgeF.locator('#kontoKnopf').isHidden() && await neonF.locator('#konto').isHidden() && await neonF.evaluate(() => __rider.mode === 'ride' && !!localStorage['rider2.stand']), 'ohne konto.js laufen die Spiele wie bisher');
 
   if (BILDER) {
     const H = await geraet({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true });
-    for (const [datei, wo] of [['handy-games', 'Games/'], ['handy-farm', 'Farm-tycoon/'], ['handy-ridge', 'Hillclimb-Racing/']]) {
+    for (const [datei, wo] of [['handy-games', 'Games/'], ['handy-farm', 'Farm-tycoon/'], ['handy-ridge', 'Hillclimb-Racing/'], ['handy-neon', 'Rider/']]) {
       const p = await seite(H, wo); await p.waitForTimeout(1500); await p.screenshot({ path: `${BILDER}/${datei}.png` });
       if (datei === 'handy-farm') { await p.locator('#konto').click(); await p.waitForTimeout(300); await p.screenshot({ path: `${BILDER}/handy-anmelden.png` }); }
     }

@@ -1,83 +1,94 @@
-@font-face { font-family: Rubik; src: url(schrift/rubik.woff2) format('woff2'); font-weight: 300 900; font-display: swap; }
-@font-face { font-family: Anybody; src: url(schrift/anybody-italic.woff2) format('woff2'); font-weight: 100 900; font-stretch: 50% 150%; font-style: italic; font-display: swap; }
-/* Jedes Spiel bringt seine eigene Farbe mit (farbe in spiele.js), alles andere bleibt bei Blau, Weiß und Gelb */
-:root { --blau: #2a20e0; --tinte: #120b52; --gelb: #ffe11f; --weiss: #fff; --rand: clamp(18px, 3.4vw, 56px); --schnitt: clamp(26px, 4.4vw, 76px); }
+@font-face { font-family: "Mona Sans"; src: url(schrift/mona-sans.woff2) format('woff2'); font-weight: 200 900; font-stretch: 75% 125%; font-display: swap; }
+/* Die Seite selbst ist farblos. Farbe und Licht kommen nur aus den Bildern der Spiele. */
+:root { --grund: #191a1f; --flaeche: #26282f; --hell: #f5f6f8; --leise: #b4b8c4; --rand: clamp(18px, 4vw, 48px); --weich: cubic-bezier(.2, .8, .2, 1); }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { background: var(--blau); }
-body { margin: 0; color: var(--weiss); font: 400 17px/1.5 Rubik, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+html { background: var(--grund); color-scheme: dark; }
+body { margin: 0; color: var(--hell); font: 400 17px/1.5 "Mona Sans", system-ui, sans-serif; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 h1, h2, p, ul { margin: 0; padding: 0; }
-h1, h2 { font-family: Anybody, Rubik, sans-serif; font-style: italic; font-weight: 900; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
-:focus-visible { outline: 3px solid var(--gelb); outline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--hell); outline-offset: 3px; }
 
-header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 22px clamp(24px, 5vw, 80px); align-items: end; padding: clamp(18px, 2.6vw, 40px) var(--rand) clamp(20px, 2.2vw, 32px); }
-h1 { font-size: clamp(50px, 7.4vw, 124px); font-stretch: 150%; line-height: .8; letter-spacing: -.05em; margin-left: -.03em; }
-.zeile { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 6px; font-weight: 500; }
-#suche { display: block; width: 100%; height: 56px; padding: 0 20px; font-size: 19px; color: var(--tinte); background: var(--weiss); border: 0; border-radius: 0; appearance: none; }
-#suche::placeholder { color: #5f5b86; opacity: 1; }
-#konto { order: 1; height: 56px; max-width: 240px; padding: 0 22px; font-weight: 600; background: var(--tinte); border: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#konto:hover { background: #221a75; }
+/* Leiste, bleibt beim Scrollen oben */
+header { position: sticky; top: 0; z-index: 5; background: rgb(25 26 31 / .78); -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); }
+.leiste { display: grid; grid-template-columns: 1fr minmax(0, 460px) minmax(max-content, 1fr); gap: 14px 24px; align-items: center; max-width: 1280px; margin: 0 auto; padding: 14px var(--rand); }
+h1 { font-size: 30px; font-weight: 800; font-stretch: 125%; letter-spacing: -.03em; line-height: 1; }
+#suchform { position: relative; }
+#suchform label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#suchform svg { position: absolute; left: 16px; top: 14px; width: 20px; height: 20px; fill: none; stroke: var(--leise); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+#suche { display: block; width: 100%; height: 48px; padding: 0 18px 0 46px; background: var(--flaeche); border: 0; border-radius: 24px; appearance: none; box-shadow: inset 0 1px 3px rgb(0 0 0 / .4); transition: background .2s; }
+#suche:focus { background: #30333c; }
+#suche::placeholder { color: var(--leise); opacity: 1; }
+#konto { justify-self: end; height: 48px; max-width: min(230px, 56vw); padding: 0 20px; font-weight: 600; background: var(--flaeche); border: 0; border-radius: 24px; box-shadow: 0 6px 16px -6px rgb(0 0 0 / .6), inset 0 1px 0 rgb(255 255 255 / .08); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: background .2s, transform .2s var(--weich); }
+#konto:hover { background: #343741; }
+#konto:active, #alle:active { transform: scale(.96); }
 
-/* Schräg geschnittene Knöpfe. Die Form liegt dahinter, damit der Fokusrahmen ganz bleibt. */
-#filter { order: 2; grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 4px; margin-left: -4px; }
-#filter button { position: relative; z-index: 0; min-height: 44px; padding: 0 20px; font-weight: 500; background: none; border: 0; }
-#filter button::before, .spielen::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #1a119f; transform: skewX(-12deg); }
-#filter button:hover::before { background: var(--tinte); }
-#filter [aria-pressed=true] { color: var(--tinte); font-weight: 600; }
-#filter [aria-pressed=true]::before, #filter [aria-pressed=true]:hover::before { background: var(--gelb); }
+main { max-width: 1280px; margin: 0 auto; padding: 10px var(--rand) 90px; }
+/* Hinter dem gewählten Filter liegt eine helle Pille, die beim Wechsel hinübergleitet */
+.auswahl { display: flex; justify-content: space-between; align-items: center; gap: 24px; margin-bottom: 26px; }
+#filter { position: relative; display: flex; flex-wrap: wrap; margin-left: -16px; }
+#filter button { position: relative; min-height: 44px; padding: 0 16px; font-weight: 500; color: var(--leise); background: none; border: 0; border-radius: 22px; transition: color .25s; }
+#filter button:hover { color: var(--hell); }
+#filter [aria-pressed=true], #filter [aria-pressed=true]:hover { color: var(--grund); }
+#pille { position: absolute; left: 0; top: 0; background: var(--hell); border-radius: 22px; box-shadow: 0 8px 20px -8px rgb(0 0 0 / .8); transition: transform .4s var(--weich), width .4s var(--weich); }
+#anzahl { flex: none; color: var(--leise); }
 
-/* Die Spiele stoßen ohne Abstand aneinander. Der Schnitt unter den Bildern läuft im Zickzack durch. */
-#liste { list-style: none; display: grid; grid-template-columns: 1fr 1fr; }
-#liste li { position: relative; display: flex; flex-direction: column; background: var(--farbe); overflow: hidden; }
-.bild { overflow: hidden; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--schnitt)), 0 100%); }
-#liste li:nth-child(even) .bild { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - var(--schnitt))); }
-.bild img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
-.info { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 32px; align-items: end; align-content: start; padding: 10px var(--rand) clamp(26px, 3vw, 44px); }
-h2 { grid-column: 1 / -1; font-size: clamp(38px, 4.3vw, 76px); font-stretch: 100%; line-height: .95; letter-spacing: -.03em; margin-bottom: 14px; transition: font-stretch .35s cubic-bezier(.2, .8, .2, 1); }
+#liste { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 60px clamp(28px, 4vw, 52px); }
+#liste li { position: relative; display: flex; flex-direction: column; perspective: 1100px; }
+/* Hinter jedem Bild liegt es noch einmal unscharf und wirft sein Licht auf die Seite */
+.bild { position: relative; z-index: -1; margin-bottom: 22px; transform-style: preserve-3d; transform: rotateX(var(--kippx, 0deg)) rotateY(var(--kippy, 0deg)); transition: transform .5s var(--weich); }
+.bild img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; }
+.licht { position: absolute; inset: 0; transform: translateY(5%) scale(.97) translateZ(-1px); filter: blur(34px) saturate(1.35); opacity: .42; transition: opacity .6s; pointer-events: none; }
+.rahmen { position: relative; overflow: hidden; border-radius: 26px; box-shadow: 0 24px 44px -20px rgb(0 0 0 / .85), 0 4px 12px rgb(0 0 0 / .35); }
+.rahmen img { transition: transform .8s var(--weich); }
+.rahmen::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), inset 0 0 0 1px rgb(255 255 255 / .07); background: radial-gradient(circle at var(--mx, 50%) var(--my, 0%), rgb(255 255 255 / .2), transparent 46%); opacity: .55; transition: opacity .4s; }
+.vorn .licht { opacity: .8; }
+.vorn .rahmen img { transform: scale(1.05); }
+.vorn .rahmen::after { opacity: 1; }
+
+.info { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 28px; align-items: start; align-content: start; }
+h2 { font-size: clamp(25px, 2.5vw, 32px); font-weight: 750; font-stretch: 116%; line-height: 1.12; letter-spacing: -.025em; align-self: center; }
 h2 a { color: inherit; text-decoration: none; }
 /* Die ganze Karte ist der Link */
-h2 a::after { content: ""; position: absolute; inset: 0; z-index: 2; }
+h2 a::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: 26px; }
 h2 a:focus-visible { outline: none; }
-h2 a:focus-visible::after { outline: 4px solid var(--gelb); outline-offset: -4px; }
-.text { max-width: 34em; }
-.merkmale { font-weight: 500; font-size: 15px; margin-top: 8px; }
-.merkmale b { font-weight: 700; background: var(--weiss); color: var(--farbe); padding: 2px 7px; margin-right: 5px; }
-.stand { margin-top: 8px; }
-.stand b { font-weight: 700; }
-.spielen, #alle { position: relative; z-index: 0; display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 32px; font-size: 19px; font-weight: 700; color: var(--tinte); background: none; border: 0; }
-.spielen::before { background: var(--gelb); }
-#alle { background: var(--gelb); }
-#leer { padding: 24px var(--rand) 80px; }
-#leer p { font-size: 21px; margin-bottom: 18px; }
-noscript { display: block; padding: 0 var(--rand) 40px; }
+h2 a:focus-visible::after { outline: 3px solid var(--hell); outline-offset: 8px; }
+.text { grid-column: 1 / -1; color: var(--leise); max-width: 36em; }
+.merkmale { margin-top: 8px; font-size: 15px; }
+.merkmale b { font-weight: 650; color: var(--hell); background: #3a3d48; border-radius: 7px; padding: 2px 8px; margin-right: 5px; }
+.stand { margin-top: 8px; font-size: 15px; }
+.stand b { font-weight: 650; color: var(--hell); }
+.spielen, #alle { display: inline-flex; align-items: center; gap: 9px; min-height: 48px; padding: 0 22px 0 18px; font-weight: 700; color: var(--grund); background: var(--hell); border: 0; border-radius: 24px; box-shadow: 0 10px 22px -10px rgb(0 0 0 / .9), inset 0 -2px 0 rgb(0 0 0 / .1); transition: transform .35s var(--weich); }
+.spielen svg { width: 14px; height: 16px; fill: currentColor; }
+.vorn .spielen { transform: scale(1.05); }
+#liste li:active .bild { transform: scale(.975); transition-duration: .15s; }
+#alle { padding: 0 22px; }
+#leer { padding: 40px 0; }
+#leer p { font-size: 21px; margin-bottom: 20px; }
 
-/* Bleibt rechts ein Platz frei, nimmt das letzte Spiel die ganze Breite */
-@media (min-width: 861px) {
-  #liste li:last-child:nth-child(odd) { grid-column: 1 / -1; flex-direction: row; }
-  #liste li:last-child:nth-child(odd) .bild { flex: 0 0 58%; clip-path: polygon(0 0, 100% 0, calc(100% - var(--schnitt)) 100%, 0 100%); }
-  #liste li:last-child:nth-child(odd) .info { grid-template-columns: 1fr; align-content: center; justify-items: start; gap: 0; padding-left: 10px; }
-  #liste li:last-child:nth-child(odd) .spielen { margin: 24px 0 0 6px; }
-}
-@media (max-width: 860px) {
-  header { grid-template-columns: minmax(0, 1fr) auto; gap: 18px 16px; align-items: center; }
-  h1 { font-size: clamp(33px, 10.6vw, 78px); font-stretch: 125%; }
-  #konto { order: 0; height: 48px; max-width: 36vw; padding: 0 16px; }
-  #suchform { grid-column: 1 / -1; }
+/* Einmal beim Öffnen: Die Bilder richten sich auf und ihr Licht geht an */
+.auftakt li { animation: auf .8s var(--weich) both; animation-delay: calc(var(--n) * 90ms); }
+.auftakt .licht { animation: an 1.3s calc(var(--n) * 90ms + .25s) backwards; }
+@keyframes auf { from { opacity: 0; transform: perspective(1100px) translateY(50px) rotateX(-14deg); } }
+@keyframes an { from { opacity: 0; } }
+::view-transition-group(*) { animation-duration: .45s; animation-timing-function: var(--weich); }
+
+@media (max-width: 760px) {
+  /* Beim Scrollen bleibt nur die Suche stehen */
+  header { top: -58px; }
+  .leiste { grid-template-columns: auto minmax(0, 1fr); padding-top: 12px; padding-bottom: 12px; }
+  #suchform { grid-column: 1 / -1; grid-row: 2; }
+  #konto { height: 44px; }
   /* Eine Zeile zum Wischen, damit die Spiele früher kommen */
-  #filter { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(-1 * var(--rand)); padding: 4px var(--rand); scrollbar-width: none; }
+  .auswahl { margin: 0 calc(-1 * var(--rand)) 16px; }
+  #anzahl { display: none; }
+  #filter { flex-wrap: nowrap; margin: 0; padding: 0 calc(var(--rand) - 4px); overflow-x: auto; scrollbar-width: none; }
   #filter button { flex: none; }
-  #liste { grid-template-columns: 1fr; }
-  .bild img { aspect-ratio: 16 / 10; }
-  h2 { font-size: clamp(40px, 11.6vw, 72px); margin-bottom: 10px; }
+  #liste { grid-template-columns: 1fr; gap: 46px; }
+  .bild { margin-bottom: 18px; }
 }
-@media (max-width: 1100px) {
-  .info { grid-template-columns: 1fr; justify-items: start; }
-  .spielen { margin: 18px 0 0 6px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .bild, .vorn .rahmen img, .vorn .spielen { transform: none; }
 }
-/* Das gewählte Spiel macht sich breit */
-@media (hover: hover) and (min-width: 861px) { #liste li:hover h2 { font-stretch: 125%; } #liste li:hover img { transform: scale(1.04); } #liste li:hover .spielen::before, #alle:hover { background: var(--weiss); } }
-@media (min-width: 861px) { #liste li:focus-within h2 { font-stretch: 125%; } }
-::view-transition-group(*) { animation-duration: .32s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
-@media (prefers-reduced-motion: reduce) { h2, .bild img { transition: none; } #liste li:hover img { transform: none; } }
