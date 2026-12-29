@@ -29,7 +29,7 @@ Man meldet sich auf der Games-Seite oder in einem der Spiele an, mit Google oder
 
 - **Organisator:** Seine Nutzer-ID steht in den Firestore-Regeln in der Firebase-Konsole. Nur er ernennt und entfernt Admins (`admins/<Nutzer-ID>`) und löscht Konten. Niemand kann ihn sperren, löschen oder ihm die Rechte nehmen.
 - **Admins** sehen alle Konten, sperren und entsperren Spieler und benutzen den Admin-Bereich von Fast and Life. Andere Admins können sie nicht sperren.
-- **Sperre** (`gesperrt/<Nutzer-ID>`): Die Games-Seite und alle Spiele laden mit dem Konto nie fertig, absichtlich ohne Hinweis. Die Regeln lehnen das Speichern ab, daran merkt es auch ein laufendes Spiel. Im selben Browser gilt die Sperre nach dem Abmelden weiter. In einem anderen Browser kann jemand ohne Konto oder mit einem neuen Konto spielen.
+- **Sperre** (`gesperrt/<Nutzer-ID>`): Die Games-Seite und alle Spiele laden mit dem Konto nie fertig, absichtlich ohne Hinweis. Offene Seiten und laufende Spiele prüfen das alle 30 Sekunden, und die Regeln lehnen das Speichern ab. Im selben Browser gilt die Sperre nach dem Abmelden weiter, bis sich ein anderes Konto anmeldet. In einem anderen Browser kann jemand ohne Konto oder mit einem neuen Konto spielen.
 - **Spielerliste:** Jedes Konto legt Name und letzten Besuch in `konten/<Nutzer-ID>` ab, bei Google nur den Vornamen.
 
 ## Neues Spiel aufnehmen

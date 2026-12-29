@@ -145,11 +145,13 @@
   // ------------------------------------------------------------ Vom Admin gesperrt
 
   // Steht das Konto in gesperrt/<Nutzer-ID>? Ohne Netz gilt, was zuletzt bekannt war.
-  // Abgemeldet zählt das Konto, das in diesem Browser zuletzt gesperrt war. Den Eintrag teilt sich
-  // die Seite mit Fast and Life.
-  const SPERRE = 'fl_gesperrt';
+  // Abgemeldet, und solange Firebase noch lädt, zählt das Konto, das in diesem Browser zuletzt gesperrt
+  // oder angemeldet war. Die Einträge teilt sich die Seite mit Fast and Life.
+  const SPERRE = 'fl_gesperrt', ZULETZT = 'games_zuletzt';
   async function istGesperrt() {
-    const uid = nutzer ? nutzer.uid : lies(SPERRE);
+    const uid = nutzer ? nutzer.uid
+      : auth ? lies(SPERRE) || lies(ZULETZT) || merker.uid
+        : lies(ZULETZT) || lies(SPERRE) || merker.uid;   // sonst träfe es kurz auch das nächste Konto
     if (!uid) return false;
     try {
       await anfrage('/gesperrt/' + uid);
@@ -165,14 +167,16 @@
     }
   }
 
+  const merkeZuletzt = () => { if (nutzer) schreib(ZULETZT, nutzer.uid); if (haeltAn) melde(); };
+
   // Gesperrt: Die Seite lädt nie fertig (das Versprechen endet nicht), absichtlich ohne Hinweis auf den
   // Grund. Ein laufendes Spiel lädt vorher neu. Was noch nicht im Konto war, bleibt im Browser liegen.
-  // Während des Spielens fällt die Sperre beim nächsten Speichern auf, weil die Regeln es dann ablehnen.
   // Ist die Sperre wieder weg, geht es von allein weiter.
   let haeltAn = false;
   async function pruefeSperre() {
     if (!haeltAn) {
       if (!await istGesperrt()) return;
+      if (haeltAn) return new Promise(() => {});   // eine andere Prüfung war schneller
       haeltAn = GamesKonto.ruht = true;
       if (spiel && zustand !== 'start') location.reload();
       else {
@@ -181,10 +185,19 @@
         // Tasten kämen sonst noch beim Spiel dahinter an
         for (const n of ['keydown', 'keyup', 'keypress']) addEventListener(n, (e) => e.stopImmediatePropagation(), true);
         document.activeElement?.blur?.();
-        setInterval(() => { if (!document.hidden) istGesperrt().then((ja) => { if (!ja) location.reload(); }); }, TAKT);
+        const frei = () => { if (!document.hidden) istGesperrt().then((ja) => { if (!ja) location.reload(); }); };
+        setInterval(frei, TAKT);
+        hoerer.push(frei);             // Firebase ist da: Vielleicht ist längst ein anderes Konto angemeldet
       }
     }
     await new Promise(() => {});
+  }
+
+  // Eine Sperre soll auch greifen, wenn die Seite schon offen ist, egal ob jemand spielt oder im Menü steht
+  function wache() {
+    const pruefe = () => { if (!beschaeftigt && !haeltAn && !document.hidden) pruefeSperre(); };
+    setInterval(pruefe, CFG.testTakt || 30000);
+    document.addEventListener('visibilitychange', pruefe);
   }
 
   // ------------------------------------------------------------ Admins
@@ -356,8 +369,12 @@
   async function bereiteVor(still) {
     // Bis klar ist, welcher Stand gilt, soll niemand auf dem falschen weiterspielen
     const warten = spiel && !still && (lies('games_angemeldet') || lies('fl_angemeldet')) ? fenster('<h2>Dein Fortschritt wird geladen</h2>', 'Dein Fortschritt wird geladen') : null;
+    // Nicht auf Firebase warten: Neben einem 3D-Spiel oder bei langsamem Netz dauert das manchmal zu lange,
+    // und dann ginge es ohne Prüfung weiter
+    pruefeSperre();
     try {
       await mitFrist(starteFirebase());
+      merkeZuletzt();
       await pruefeSperre();
       if (nutzer && spiel) await Promise.race([versucheAbgleich(), new Promise((ok) => hoerer.push(() => { if (zustand !== 'start') ok(); }))]);
       else {
@@ -401,6 +418,7 @@
     beschaeftigt = true;
     try {
       nutzer = (await zugang()).user;
+      merkeZuletzt();
       await pruefeSperre();
       if (spiel) await versucheAbgleich(); else setzeZustand('bereit');
       meldeKonto();
@@ -560,7 +578,7 @@
     /// Games-Seite: f läuft bei jeder Änderung
     seite(f) {
       hoerer.push(f);
-      if (!startet) document.addEventListener('visibilitychange', () => { if (!document.hidden && auth && !beschaeftigt) pruefeSperre(); });
+      if (!startet) wache();
       return (startet ||= bereiteVor());
     },
 
@@ -581,6 +599,7 @@
       merker = liesJson(MERKER()) || {};
       if (spiel.beiAenderung) hoerer.push(spiel.beiAenderung);
       beobachte();
+      wache();
       startet = bereiteVor();
     },
 
