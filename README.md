@@ -19,9 +19,18 @@ Man meldet sich auf der Games-Seite oder in einem der Spiele an, mit Google oder
 
 - **Technik:** `konto/konto.js`. Farm Tycoon, Ridge Rascals und Neon Stunt laden die Datei von hier (`../Games/konto/konto.js`), Fast and Life hat eine eigene Fassung im selben Firebase-Projekt (`fast-and-life-474af`). Weil alles unter `froese-a.github.io` liegt, teilen sich alle Seiten die Anmeldung.
 - **Bestehende Konten** aus Fast and Life gelten weiter, ihr Spielstand bleibt an seinem Platz (`spielstaende/<Nutzer-ID>`). Die anderen Spiele liegen unter `fortschritt/<Nutzer-ID>/spiele/<Spiel>`.
-- **Zugriffsregeln:** `web/firebase/firestore.rules` im Repository Fast-and-Life. Nach einer Änderung im Admin-Bereich von Fast and Life auf „Regeln erneuern“ tippen.
+- **Zugriffsregeln:** `web/firebase/firestore.rules` im Repository Fast-and-Life. Nach einer Änderung im Admin-Bereich (`admin.html` oder in Fast and Life) die neuen Regeln kopieren und in Firebase einfügen.
 - **Zwei Stände:** Gibt es im Konto und auf dem Gerät verschiedenen Fortschritt, fragt das Spiel, welcher bleibt. Es speichert immer das zuletzt gestartete Gerät.
 - **Spiel anbinden:** `<script src="../Games/konto/konto.js"></script>` einbauen, `GamesKonto.spiel({...})` aufrufen, nach jedem Speichern `GamesKonto.gespeichert()`, und nicht speichern, solange `GamesKonto.ruht` gilt. Beispiel: `js/main.js` in Farm-tycoon. Fehlt die Datei, zum Beispiel ohne Internet, läuft das Spiel wie bisher.
+
+## Admins und Sperren
+
+`admin.html`, der Knopf „Admin“ erscheint nur für Admins neben dem Konto. Dort stehen alle Konten mit ihren Spielen.
+
+- **Organisator:** Seine Nutzer-ID steht in den Firestore-Regeln in der Firebase-Konsole. Nur er ernennt und entfernt Admins (`admins/<Nutzer-ID>`) und löscht Konten. Niemand kann ihn sperren, löschen oder ihm die Rechte nehmen.
+- **Admins** sehen alle Konten, sperren und entsperren Spieler und benutzen den Admin-Bereich von Fast and Life. Andere Admins können sie nicht sperren.
+- **Sperre** (`gesperrt/<Nutzer-ID>`): Die Games-Seite und alle Spiele laden mit dem Konto nie fertig, absichtlich ohne Hinweis. Die Regeln lehnen das Speichern ab, daran merkt es auch ein laufendes Spiel. Im selben Browser gilt die Sperre nach dem Abmelden weiter. In einem anderen Browser kann jemand ohne Konto oder mit einem neuen Konto spielen.
+- **Spielerliste:** Jedes Konto legt Name und letzten Besuch in `konten/<Nutzer-ID>` ab, bei Google nur den Vornamen.
 
 ## Neues Spiel aufnehmen
 
@@ -33,6 +42,6 @@ GitHub Pages, Quelle „Deploy from a branch“, Branch `main`, Ordner `/ (root)
 
 Tests: `node --test test/suche.test.js`
 
-Test für das Konto mit nachgestellten Konten: siehe Kopf von `test/konto.test.js`.
+Test für das Konto mit nachgestellten Konten: siehe Kopf von `test/konto.test.js`. Admins und Sperren: `test/admin.test.js`.
 
 Schrift: Mona Sans (OFL), im Repository enthalten.

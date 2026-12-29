@@ -74,7 +74,7 @@
     if (beschaeftigt || (u?.uid || '') === (nutzer?.uid || '')) return;
     if (spiel) return neuLaden();
     nutzer = u;
-    setzeZustand(u ? 'bereit' : 'gast');
+    pruefeSperre().then(() => { setzeZustand(u ? 'bereit' : 'gast'); meldeKonto(); });
   }
 
   function neuLaden() {
@@ -84,10 +84,10 @@
 
   // Anfrage an Firestore. Wirft bei Fehlern, mit .status
   async function anfrage(pfad, inhalt, keepalive = false) {
-    if (!keepalive || !token) token = await mitFrist(nutzer.getIdToken());
+    if (nutzer && (!keepalive || !token)) token = await mitFrist(nutzer.getIdToken());
     const r = await mitFrist(fetch(SERVER + DOKUMENTE + pfad, {
       method: inhalt ? 'POST' : 'GET', cache: 'no-store', keepalive,
-      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      headers: { ...(nutzer && { Authorization: 'Bearer ' + token }), 'Content-Type': 'application/json' },
       body: inhalt && JSON.stringify(inhalt),
     }));
     if (r.ok) return r.json();
@@ -121,7 +121,7 @@
       return r.writeResults[0].updateTime;
     } catch (e) {
       if (e.status === 409 || e.status === 404 || (e.status === 400 && e.text.includes('FAILED_PRECONDITION'))) return false;
-      if (e.status === 403 && !keepalive) await pruefeGeloescht();
+      if (e.status === 403 && !keepalive) { await pruefeSperre(); await pruefeGeloescht(); }
       throw e;
     }
   }
@@ -140,6 +140,78 @@
     await frage('Dein Konto wurde gelöscht', 'Der Admin hat dieses Konto mit dem ganzen Fortschritt gelöscht. Wenn du magst, kannst du ein neues erstellen.', ['OK']);
     location.reload();
     await new Promise(() => {});
+  }
+
+  // ------------------------------------------------------------ Vom Admin gesperrt
+
+  // Steht das Konto in gesperrt/<Nutzer-ID>? Ohne Netz gilt, was zuletzt bekannt war.
+  // Abgemeldet zählt das Konto, das in diesem Browser zuletzt gesperrt war. Den Eintrag teilt sich
+  // die Seite mit Fast and Life.
+  const SPERRE = 'fl_gesperrt';
+  async function istGesperrt() {
+    const uid = nutzer ? nutzer.uid : lies(SPERRE);
+    if (!uid) return false;
+    try {
+      await anfrage('/gesperrt/' + uid);
+      schreib(SPERRE, uid);
+      return true;
+    } catch (e) {
+      if (e.status === 404 || e.status === 403) {    // nicht gesperrt oder alte Regeln
+        if (lies(SPERRE) === uid) weg(SPERRE);
+        return false;
+      }
+      warne(e);
+      return lies(SPERRE) === uid;
+    }
+  }
+
+  // Gesperrt: Die Seite lädt nie fertig (das Versprechen endet nicht), absichtlich ohne Hinweis auf den
+  // Grund. Ein laufendes Spiel lädt vorher neu. Was noch nicht im Konto war, bleibt im Browser liegen.
+  // Während des Spielens fällt die Sperre beim nächsten Speichern auf, weil die Regeln es dann ablehnen.
+  // Ist die Sperre wieder weg, geht es von allein weiter.
+  let haeltAn = false;
+  async function pruefeSperre() {
+    if (!haeltAn) {
+      if (!await istGesperrt()) return;
+      haeltAn = GamesKonto.ruht = true;
+      if (spiel && zustand !== 'start') location.reload();
+      else {
+        const w = fenster('<h2>Einen Moment …</h2><p>Games wird geladen.</p>', 'Games wird geladen');
+        w.querySelector('.grund').style.background = '#191a1f';
+        // Tasten kämen sonst noch beim Spiel dahinter an
+        for (const n of ['keydown', 'keyup', 'keypress']) addEventListener(n, (e) => e.stopImmediatePropagation(), true);
+        document.activeElement?.blur?.();
+        setInterval(() => { if (!document.hidden) istGesperrt().then((ja) => { if (!ja) location.reload(); }); }, TAKT);
+      }
+    }
+    await new Promise(() => {});
+  }
+
+  // ------------------------------------------------------------ Admins
+
+  // Name und letzter Besuch für die Spielerliste der Admins, höchstens einmal in der Stunde
+  function meldeKonto() {
+    if (!nutzer) return;
+    const [wer, wann] = (lies('games_gemeldet') || '').split(' '), uid = nutzer.uid;
+    if (wer === uid && Date.now() - wann < 3600000) return;
+    const mail = nutzer.email || '', ende = adresse(''), anzeige = nutzer.displayName || '';
+    const kurz = mail.endsWith(ende) ? mail.slice(0, -ende.length) : '';
+    // Bei Google nur der Vorname, wie in Fast and Life
+    const name = kurz ? (anzeige.toLowerCase() === kurz ? anzeige : kurz) : anzeige.split(' ')[0].slice(0, 40) || 'Ohne Namen';
+    anfrage(':commit', { writes: [{
+      update: { name: `${DOKUMENTE}/konten/${uid}`, fields: { name: { stringValue: name }, art: { stringValue: kurz ? 'name' : 'google' } } },
+      updateTransforms: [{ fieldPath: 'zeit', setToServerValue: 'REQUEST_TIME' }],
+    }] }).then(() => schreib('games_gemeldet', `${uid} ${Date.now()}`), warne);
+  }
+
+  // 'organisator', 'admin' oder ''. Das entscheiden die Firestore-Regeln, nicht diese Seite.
+  async function rolle() {
+    if (!nutzer) return '';
+    const darf = (p) => anfrage(p).then(() => true, (e) => {
+      if (e.status !== 403 && e.status !== 404) throw e;
+      return e.status === 404;         // darf lesen, nur steht dort nichts
+    });
+    return await darf('/admin/organisator') ? 'organisator' : await darf('/admin/zugang') ? 'admin' : '';
   }
 
   // ------------------------------------------------------------ Abgleich mit localStorage
@@ -286,6 +358,7 @@
     const warten = spiel && !still && (lies('games_angemeldet') || lies('fl_angemeldet')) ? fenster('<h2>Dein Fortschritt wird geladen</h2>', 'Dein Fortschritt wird geladen') : null;
     try {
       await mitFrist(starteFirebase());
+      await pruefeSperre();
       if (nutzer && spiel) await Promise.race([versucheAbgleich(), new Promise((ok) => hoerer.push(() => { if (zustand !== 'start') ok(); }))]);
       else {
         if (!nutzer) weg('games_angemeldet');
@@ -302,6 +375,7 @@
       setzeZustand('offline');
     }
     warten?.host.remove();
+    meldeKonto();
   }
 
   // ------------------------------------------------------------ Anmelden und Abmelden
@@ -327,7 +401,9 @@
     beschaeftigt = true;
     try {
       nutzer = (await zugang()).user;
+      await pruefeSperre();
       if (spiel) await versucheAbgleich(); else setzeZustand('bereit');
+      meldeKonto();
     } finally { beschaeftigt = false; }
   }
 
@@ -484,8 +560,13 @@
     /// Games-Seite: f läuft bei jeder Änderung
     seite(f) {
       hoerer.push(f);
+      if (!startet) document.addEventListener('visibilitychange', () => { if (!document.hidden && auth && !beschaeftigt) pruefeSperre(); });
       return (startet ||= bereiteVor());
     },
+
+    /// Für den Admin-Bereich (admin.html)
+    rolle,
+    admin: { anfrage, frage, uid: () => nutzer?.uid, dokumente: DOKUMENTE, projekt: CFG.projectId },
 
     /// Spiel anbinden:
     ///   id          wie in spiele.js

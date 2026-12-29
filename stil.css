@@ -14,15 +14,20 @@ button { cursor: pointer; }
 header { position: sticky; top: 0; z-index: 5; background: rgb(25 26 31 / .78); -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); }
 .leiste { display: grid; grid-template-columns: 1fr minmax(0, 460px) minmax(max-content, 1fr); gap: 14px 24px; align-items: center; max-width: 1280px; margin: 0 auto; padding: 14px var(--rand); }
 h1 { font-size: 30px; font-weight: 800; font-stretch: 125%; letter-spacing: -.03em; line-height: 1; }
+h1 a { color: inherit; text-decoration: none; }
 #suchform { position: relative; }
 #suchform label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 #suchform svg { position: absolute; left: 16px; top: 14px; width: 20px; height: 20px; fill: none; stroke: var(--leise); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
 #suche { display: block; width: 100%; height: 48px; padding: 0 18px 0 46px; background: var(--flaeche); border: 0; border-radius: 24px; appearance: none; box-shadow: inset 0 1px 3px rgb(0 0 0 / .4); transition: background .2s; }
 #suche:focus { background: #30333c; }
 #suche::placeholder { color: var(--leise); opacity: 1; }
-#konto { justify-self: end; height: 48px; max-width: min(230px, 56vw); padding: 0 20px; font-weight: 600; background: var(--flaeche); border: 0; border-radius: 24px; box-shadow: 0 6px 16px -6px rgb(0 0 0 / .6), inset 0 1px 0 rgb(255 255 255 / .08); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: background .2s, transform .2s var(--weich); }
-#konto:hover { background: #343741; }
-#konto:active, #alle:active { transform: scale(.96); }
+/* Rechts oben: Konto, für Admins auch der Weg in den Admin-Bereich */
+.rechts { justify-self: end; display: flex; gap: 10px; min-width: 0; max-width: 100%; }
+#konto { min-width: 0; }
+#konto, #admin { height: 48px; max-width: min(230px, 56vw); padding: 0 20px; font-weight: 600; background: var(--flaeche); border: 0; border-radius: 24px; box-shadow: 0 6px 16px -6px rgb(0 0 0 / .6), inset 0 1px 0 rgb(255 255 255 / .08); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: background .2s, transform .2s var(--weich); }
+#admin { flex: none; line-height: 48px; color: inherit; text-decoration: none; }
+#konto:hover, #admin:hover { background: #343741; }
+#konto:active, #admin:active, #alle:active { transform: scale(.96); }
 
 main { max-width: 1280px; margin: 0 auto; padding: 10px var(--rand) 90px; }
 /* Hinter dem gewählten Filter liegt eine helle Pille, die beim Wechsel hinübergleitet */
@@ -79,7 +84,8 @@ h2 a:focus-visible::after { outline: 3px solid var(--hell); outline-offset: 8px;
   header { top: -58px; }
   .leiste { grid-template-columns: auto minmax(0, 1fr); padding-top: 12px; padding-bottom: 12px; }
   #suchform { grid-column: 1 / -1; grid-row: 2; }
-  #konto { height: 44px; }
+  #konto, #admin { height: 44px; line-height: 44px; }
+  #admin { padding: 0 16px; }
   /* Eine Zeile zum Wischen, damit die Spiele früher kommen */
   .auswahl { margin: 0 calc(-1 * var(--rand)) 16px; }
   #anzahl { display: none; }
@@ -92,3 +98,28 @@ h2 a:focus-visible::after { outline: 3px solid var(--hell); outline-offset: 8px;
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .bild, .vorn .rahmen img, .vorn .spielen { transform: none; }
 }
+
+/* Admin-Bereich (admin.html) */
+.verwaltung { max-width: 860px; padding-top: 24px; }
+.verwaltung h2 { margin: 44px 0 6px; }
+.verwaltung h2:first-child { margin-top: 0; }
+.hinweis { color: var(--leise); max-width: 42em; margin-bottom: 18px; }
+.verwaltung a:not(.knopf) { color: var(--hell); }
+.spielerliste { list-style: none; }
+.spielerliste li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 16px 0; border-top: 1px solid #343741; }
+.spielerliste div:first-child { flex: 1 1 260px; min-width: 0; }
+.spielerliste b { font-weight: 650; font-size: 19px; overflow-wrap: anywhere; }
+.spielerliste p { color: var(--leise); font-size: 15px; }
+.marke { display: inline-block; margin-left: 8px; padding: 2px 9px; font-size: 14px; font-weight: 650; background: #3a3d48; border-radius: 8px; vertical-align: 2px; }
+.marke.zu { background: #6b2430; }
+.knoepfe { display: flex; flex-wrap: wrap; gap: 10px; }
+.knopf { min-height: 44px; padding: 0 18px; font-weight: 600; background: var(--flaeche); border: 0; border-radius: 22px; box-shadow: inset 0 1px 0 rgb(255 255 255 / .08); }
+.knopf:hover { background: #343741; }
+.knopf:disabled { opacity: .5; cursor: default; }
+.knopf.haupt { color: var(--grund); background: var(--hell); }
+.verwaltung ol { padding-left: 22px; margin: 0 0 18px; }
+.verwaltung li { margin-bottom: 8px; }
+.spielerliste li { margin: 0; }
+#regeln { max-height: 200px; overflow: auto; padding: 14px; font-size: 13px; background: var(--flaeche); border-radius: 14px; user-select: all; -webkit-user-select: all; }
+#meldung { position: sticky; bottom: 16px; width: fit-content; margin-top: 20px; padding: 12px 20px; font-weight: 600; color: var(--grund); background: var(--hell); border-radius: 22px; box-shadow: 0 10px 30px rgb(0 0 0 / .5); }
+#meldung:empty { display: none; }
