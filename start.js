@@ -27,17 +27,21 @@
     const titel = el('h2', {}, el('a', { href: s.adresse, target: '_blank', rel: 'noopener', ariaLabel: s.name + ', öffnet in einem neuen Tab' }, s.name));
     const merkmale = el('p', { className: 'merkmale' }, s.kategorien.join(', '));
     if (s.alter) merkmale.prepend(el('b', {}, s.alter), ' ');
-    return el('li', {},
-      el('img', { src: s.bild, alt: s.bildtext, width: 960, height: 600 }),
-      titel, el('p', {}, s.text), merkmale,
-      ...(fortschritt[s.id] ? [el('p', { className: 'stand' }, 'In deinem Konto: ', el('b', {}, fortschritt[s.id]))] : []),
-      el('span', { className: 'spielen', ariaHidden: 'true' }, 'Spielen'));
+    const li = el('li', {},
+      el('div', { className: 'bild' }, el('img', { src: s.bild, alt: s.bildtext, width: 960, height: 600 })),
+      el('div', { className: 'info' }, titel,
+        el('div', { className: 'text' }, el('p', {}, s.text), merkmale,
+          ...(fortschritt[s.id] ? [el('p', { className: 'stand' }, 'In deinem Konto: ', el('b', {}, fortschritt[s.id]))] : [])),
+        el('span', { className: 'spielen', ariaHidden: 'true' }, 'Spielen')));
+    li.style.setProperty('--farbe', s.farbe);
+    li.style.viewTransitionName = s.id;
+    return li;
   }
 
   for (const k of ['', ...kategorien]) {
     const knopf = el('button', { type: 'button' }, k || 'Alle');
     knopf.dataset.kategorie = k;
-    knopf.addEventListener('click', () => { kategorie = k; zeige(); });
+    knopf.addEventListener('click', () => { kategorie = k; gleitend(zeige); });
     $('filter').append(knopf);
   }
 
@@ -48,6 +52,12 @@
     $('anzahl').textContent = treffer.length === 1 ? '1 Spiel' : `${treffer.length} Spiele`;
     for (const b of $('filter').children) b.setAttribute('aria-pressed', b.dataset.kategorie === kategorie);
     inAdresse();
+  }
+
+  // Beim Filtern rutschen die Spiele sichtbar an ihren neuen Platz
+  function gleitend(aendere) {
+    if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) aendere();
+    else document.startViewTransition(aendere);
   }
 
   $('suche').addEventListener('input', zeige);

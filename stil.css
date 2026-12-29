@@ -1,52 +1,83 @@
 @font-face { font-family: Rubik; src: url(schrift/rubik.woff2) format('woff2'); font-weight: 300 900; font-display: swap; }
-:root { --gelb: #ffcf33; --tinte: #1a2150; --rot: #d42a3c; --weiss: #fff; --rand: clamp(18px, 4vw, 56px); }
+@font-face { font-family: Anybody; src: url(schrift/anybody-italic.woff2) format('woff2'); font-weight: 100 900; font-stretch: 50% 150%; font-style: italic; font-display: swap; }
+/* Jedes Spiel bringt seine eigene Farbe mit (farbe in spiele.js), alles andere bleibt bei Blau, Weiß und Gelb */
+:root { --blau: #2a20e0; --tinte: #120b52; --gelb: #ffe11f; --weiss: #fff; --rand: clamp(18px, 3.4vw, 56px); --schnitt: clamp(26px, 4.4vw, 76px); }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; background: var(--gelb); color: var(--tinte); font: 400 17px/1.5 Rubik, system-ui, sans-serif; }
+html { background: var(--blau); }
+body { margin: 0; color: var(--weiss); font: 400 17px/1.5 Rubik, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
 h1, h2, p, ul { margin: 0; padding: 0; }
+h1, h2 { font-family: Anybody, Rubik, sans-serif; font-style: italic; font-weight: 900; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
-:focus-visible { outline: 3px solid var(--tinte); outline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--gelb); outline-offset: 3px; }
 
-header, main { max-width: 1440px; margin: 0 auto; padding: 0 var(--rand); }
-header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 22px clamp(24px, 6vw, 96px); align-items: end; padding-top: clamp(20px, 4vw, 48px); }
-header h1 { font-size: clamp(60px, 11vw, 150px); font-weight: 900; line-height: .8; letter-spacing: -.045em; margin-left: -.04em; }
-label { display: block; font-weight: 600; margin-bottom: 6px; }
-#suche { width: 100%; height: 60px; padding: 0 20px; font-size: 19px; background: var(--weiss); border: 3px solid var(--tinte); border-radius: 12px; appearance: none; }
-#suche::placeholder { color: #626888; opacity: 1; }
-#konto { order: 1; height: 60px; max-width: 240px; padding: 0 22px; font-weight: 700; color: var(--weiss); background: var(--tinte); border: 0; border-radius: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#konto:hover { background: #2c3570; }
-#filter { order: 2; grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
-#filter button { min-height: 44px; padding: 0 16px; font-weight: 500; background: none; border: 2px solid var(--tinte); border-radius: 99px; }
-#filter button:hover { background: #fff6; }
-#filter [aria-pressed=true], #filter [aria-pressed=true]:hover { background: var(--tinte); color: var(--weiss); }
+header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 22px clamp(24px, 5vw, 80px); align-items: end; padding: clamp(18px, 2.6vw, 40px) var(--rand) clamp(20px, 2.2vw, 32px); }
+h1 { font-size: clamp(50px, 7.4vw, 124px); font-stretch: 150%; line-height: .8; letter-spacing: -.05em; margin-left: -.03em; }
+.zeile { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 6px; font-weight: 500; }
+#suche { display: block; width: 100%; height: 56px; padding: 0 20px; font-size: 19px; color: var(--tinte); background: var(--weiss); border: 0; border-radius: 0; appearance: none; }
+#suche::placeholder { color: #5f5b86; opacity: 1; }
+#konto { order: 1; height: 56px; max-width: 240px; padding: 0 22px; font-weight: 600; background: var(--tinte); border: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#konto:hover { background: #221a75; }
 
-main { padding-top: 26px; padding-bottom: 64px; }
-#anzahl { font-weight: 500; margin-bottom: 10px; }
-#liste { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 40px clamp(20px, 2.4vw, 36px); }
-#liste li { position: relative; display: flex; flex-direction: column; align-items: flex-start; }
-#liste img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 12px; margin-bottom: 16px; }
-h2 { font-size: 30px; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; margin-bottom: 6px; }
+/* Schräg geschnittene Knöpfe. Die Form liegt dahinter, damit der Fokusrahmen ganz bleibt. */
+#filter { order: 2; grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 4px; margin-left: -4px; }
+#filter button { position: relative; z-index: 0; min-height: 44px; padding: 0 20px; font-weight: 500; background: none; border: 0; }
+#filter button::before, .spielen::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #1a119f; transform: skewX(-12deg); }
+#filter button:hover::before { background: var(--tinte); }
+#filter [aria-pressed=true] { color: var(--tinte); font-weight: 600; }
+#filter [aria-pressed=true]::before, #filter [aria-pressed=true]:hover::before { background: var(--gelb); }
+
+/* Die Spiele stoßen ohne Abstand aneinander. Der Schnitt unter den Bildern läuft im Zickzack durch. */
+#liste { list-style: none; display: grid; grid-template-columns: 1fr 1fr; }
+#liste li { position: relative; display: flex; flex-direction: column; background: var(--farbe); overflow: hidden; }
+.bild { overflow: hidden; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--schnitt)), 0 100%); }
+#liste li:nth-child(even) .bild { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - var(--schnitt))); }
+.bild img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
+.info { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 32px; align-items: end; align-content: start; padding: 10px var(--rand) clamp(26px, 3vw, 44px); }
+h2 { grid-column: 1 / -1; font-size: clamp(38px, 4.3vw, 76px); font-stretch: 100%; line-height: .95; letter-spacing: -.03em; margin-bottom: 14px; transition: font-stretch .35s cubic-bezier(.2, .8, .2, 1); }
 h2 a { color: inherit; text-decoration: none; }
 /* Die ganze Karte ist der Link */
-h2 a::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+h2 a::after { content: ""; position: absolute; inset: 0; z-index: 2; }
 h2 a:focus-visible { outline: none; }
-h2 a:focus-visible::after { outline: 3px solid var(--tinte); outline-offset: 6px; }
-.merkmale { font-weight: 500; font-size: 15px; margin: 10px 0 16px; }
-.merkmale b { font-weight: 700; background: var(--tinte); color: var(--weiss); border-radius: 5px; padding: 2px 7px; margin-right: 5px; }
-.stand { margin-bottom: 16px; }
+h2 a:focus-visible::after { outline: 4px solid var(--gelb); outline-offset: -4px; }
+.text { max-width: 34em; }
+.merkmale { font-weight: 500; font-size: 15px; margin-top: 8px; }
+.merkmale b { font-weight: 700; background: var(--weiss); color: var(--farbe); padding: 2px 7px; margin-right: 5px; }
+.stand { margin-top: 8px; }
 .stand b { font-weight: 700; }
-.spielen, #alle { display: inline-flex; align-items: center; min-height: 50px; padding: 0 26px; font-size: 18px; font-weight: 700; color: var(--weiss); background: var(--rot); border: 0; border-radius: 12px; }
-.spielen { margin-top: auto; }
-#liste li:hover .spielen, #alle:hover { background: #b01c2d; }
-#leer { padding: 24px 0; }
+.spielen, #alle { position: relative; z-index: 0; display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 32px; font-size: 19px; font-weight: 700; color: var(--tinte); background: none; border: 0; }
+.spielen::before { background: var(--gelb); }
+#alle { background: var(--gelb); }
+#leer { padding: 24px var(--rand) 80px; }
 #leer p { font-size: 21px; margin-bottom: 18px; }
+noscript { display: block; padding: 0 var(--rand) 40px; }
 
-@media (max-width: 720px) {
-  header { grid-template-columns: minmax(0, 1fr) auto; }
-  #konto { order: 0; height: 48px; max-width: 44vw; padding: 0 16px; }
+/* Bleibt rechts ein Platz frei, nimmt das letzte Spiel die ganze Breite */
+@media (min-width: 861px) {
+  #liste li:last-child:nth-child(odd) { grid-column: 1 / -1; flex-direction: row; }
+  #liste li:last-child:nth-child(odd) .bild { flex: 0 0 58%; clip-path: polygon(0 0, 100% 0, calc(100% - var(--schnitt)) 100%, 0 100%); }
+  #liste li:last-child:nth-child(odd) .info { grid-template-columns: 1fr; align-content: center; justify-items: start; gap: 0; padding-left: 10px; }
+  #liste li:last-child:nth-child(odd) .spielen { margin: 24px 0 0 6px; }
+}
+@media (max-width: 860px) {
+  header { grid-template-columns: minmax(0, 1fr) auto; gap: 18px 16px; align-items: center; }
+  h1 { font-size: clamp(33px, 10.6vw, 78px); font-stretch: 125%; }
+  #konto { order: 0; height: 48px; max-width: 36vw; padding: 0 16px; }
   #suchform { grid-column: 1 / -1; }
   /* Eine Zeile zum Wischen, damit die Spiele früher kommen */
   #filter { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(-1 * var(--rand)); padding: 4px var(--rand); scrollbar-width: none; }
   #filter button { flex: none; }
+  #liste { grid-template-columns: 1fr; }
+  .bild img { aspect-ratio: 16 / 10; }
+  h2 { font-size: clamp(40px, 11.6vw, 72px); margin-bottom: 10px; }
 }
+@media (max-width: 1100px) {
+  .info { grid-template-columns: 1fr; justify-items: start; }
+  .spielen { margin: 18px 0 0 6px; }
+}
+/* Das gewählte Spiel macht sich breit */
+@media (hover: hover) and (min-width: 861px) { #liste li:hover h2 { font-stretch: 125%; } #liste li:hover img { transform: scale(1.04); } #liste li:hover .spielen::before, #alle:hover { background: var(--weiss); } }
+@media (min-width: 861px) { #liste li:focus-within h2 { font-stretch: 125%; } }
+::view-transition-group(*) { animation-duration: .32s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+@media (prefers-reduced-motion: reduce) { h2, .bild img { transition: none; } #liste li:hover img { transform: none; } }

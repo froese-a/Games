@@ -3,6 +3,7 @@
 //   id          kurzer, eindeutiger Name
 //   adresse     Startseite des Spiels, dort wird immer die neueste Fassung geladen
 //   bild        Bild im Format 16:10
+//   farbe       kräftiger Ton aus dem Spiel, dunkel genug für weiße Schrift
 //   kategorien  danach wird gefiltert
 //   suchworte   zusätzliche Wörter, die die Suche findet
 const SPIELE = [
@@ -13,6 +14,7 @@ const SPIELE = [
     adresse: 'https://froese-a.github.io/Fast-and-Life/',
     bild: 'bilder/fast-and-life-rennauto.jpg',
     bildtext: 'Roter Rennwagen rast nachts durch die Stadt mit Neonlicht',
+    farbe: '#c4122c',
     kategorien: ['Autos', 'Rennen', 'Open World', 'Online', '3D'],
     alter: 'Ab 16',
     suchworte: 'autospiel autorennen stadt polizei kasino casino stunt stuntpark rampe flugzeug boot tuning mehrspieler multiplayer vegas',
@@ -24,6 +26,7 @@ const SPIELE = [
     adresse: 'https://froese-a.github.io/Hillclimb-Racing/',
     bild: 'bilder/ridge-rascals.jpg',
     bildtext: 'Türkises Auto fährt einen grünen Hügel hinauf, dahinter Berge',
+    farbe: '#0b6f8c',
     kategorien: ['Autos', 'Geschicklichkeit', '2D'],
     suchworte: 'hillclimb hill climb racing berge auto motorrad laster panzer tuning physik rico fahrspiel',
   },
@@ -34,7 +37,19 @@ const SPIELE = [
     adresse: 'https://froese-a.github.io/Farm-tycoon/',
     bild: 'bilder/farm-tycoon.jpg',
     bildtext: 'Bauernhof von oben mit Feldern, Tieren und Hofladen',
+    farbe: '#2c7a18',
     kategorien: ['Aufbau', 'Tiere', '3D'],
     suchworte: 'bauernhof bauer traktor kuh huhn schaf schwein mais weizen angeln fische laden simulation idle landwirtschaft',
+  },
+  {
+    id: 'neon-stunt',
+    name: 'Neon Stunt',
+    text: 'Gib mit einem Finger Gas, dreh in der Luft Rückwärtssaltos und lande auf den Rädern. 16 Level und ein Endlosmodus.',
+    adresse: 'https://froese-a.github.io/Rider/',
+    bild: 'bilder/neon-stunt.jpg',
+    bildtext: 'Motorrad springt nachts über eine Lücke in einer leuchtenden Straße, dahinter eine Stadt',
+    farbe: '#a80f78',
+    kategorien: ['Motorrad', 'Geschicklichkeit', '2D'],
+    suchworte: 'rider bike moped stunts salto flip looping rampe neon arcade endlos ein finger handy hochformat',
   },
 ];
