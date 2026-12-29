@@ -17,7 +17,7 @@ Die Spiele liegen in ihren eigenen Repositories und werden von ihrer eigenen Adr
 
 Man meldet sich auf der Games-Seite oder in einem der Spiele an, mit Google oder mit Benutzername und Passwort. Die Anmeldung gilt dann überall, und der Fortschritt aller Spiele liegt im Konto. Ohne Anmeldung speichert jedes Spiel wie bisher im Browser.
 
-- **Technik:** `konto/konto.js`. Farm Tycoon und Ridge Rascals laden die Datei von hier (`../Games/konto/konto.js`), Fast and Life hat eine eigene Fassung im selben Firebase-Projekt (`fast-and-life-474af`). Weil alles unter `froese-a.github.io` liegt, teilen sich alle Seiten die Anmeldung.
+- **Technik:** `konto/konto.js`. Farm Tycoon, Ridge Rascals und Neon Stunt laden die Datei von hier (`../Games/konto/konto.js`), Fast and Life hat eine eigene Fassung im selben Firebase-Projekt (`fast-and-life-474af`). Weil alles unter `froese-a.github.io` liegt, teilen sich alle Seiten die Anmeldung.
 - **Bestehende Konten** aus Fast and Life gelten weiter, ihr Spielstand bleibt an seinem Platz (`spielstaende/<Nutzer-ID>`). Die anderen Spiele liegen unter `fortschritt/<Nutzer-ID>/spiele/<Spiel>`.
 - **Zugriffsregeln:** `web/firebase/firestore.rules` im Repository Fast-and-Life. Nach einer Änderung im Admin-Bereich von Fast and Life auf „Regeln erneuern“ tippen.
 - **Zwei Stände:** Gibt es im Konto und auf dem Gerät verschiedenen Fortschritt, fragt das Spiel, welcher bleibt. Es speichert immer das zuletzt gestartete Gerät.
@@ -25,7 +25,7 @@ Man meldet sich auf der Games-Seite oder in einem der Spiele an, mit Google oder
 
 ## Neues Spiel aufnehmen
 
-Das Spiel in seinem Repository mit GitHub Pages veröffentlichen, dann hier ein Bild (960 × 600) unter `bilder/` legen und einen Eintrag mit der Adresse und einer Farbe in `spiele.js` machen. Neue Kategorien erscheinen von selbst als Filter.
+Das Spiel in seinem Repository mit GitHub Pages veröffentlichen, dann hier ein Bild (960 × 600) unter `bilder/` legen und einen Eintrag mit der Adresse in `spiele.js` machen. Neue Kategorien erscheinen von selbst als Filter.
 
 ## Veröffentlichen
 
@@ -35,4 +35,4 @@ Tests: `node --test test/suche.test.js`
 
 Test für das Konto mit nachgestellten Konten: siehe Kopf von `test/konto.test.js`.
 
-Schriften: Anybody und Rubik (beide OFL), im Repository enthalten.
+Schrift: Mona Sans (OFL), im Repository enthalten.

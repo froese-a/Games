@@ -349,20 +349,21 @@
   // ------------------------------------------------------------ Fenster
 
   const STIL = `:host{all:initial}*{box-sizing:border-box}[hidden]{display:none!important}
-    .grund{position:fixed;inset:0;z-index:2147483000;display:flex;overflow:auto;padding:16px;background:rgba(18,11,82,.78);font:400 17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#120b52;-webkit-text-size-adjust:100%}
-    .fenster{margin:auto;width:100%;max-width:460px;padding:24px;background:#fff;border:3px solid #120b52;border-radius:16px;user-select:text;-webkit-user-select:text}
+    .grund{position:fixed;inset:0;z-index:2147483000;display:flex;overflow:auto;padding:16px;background:rgba(14,15,19,.66);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font:400 17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#191a1f;-webkit-text-size-adjust:100%}
+    .fenster{margin:auto;width:100%;max-width:460px;padding:24px;background:#fff;border-radius:26px;box-shadow:0 40px 80px -20px rgba(0,0,0,.7);animation:auf .4s cubic-bezier(.2,.8,.2,1);user-select:text;-webkit-user-select:text}
     h2{margin:0 0 10px;font-size:26px;font-weight:800;line-height:1.15;letter-spacing:-.01em}p{margin:0 0 16px}
     button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:disabled{opacity:.55;cursor:default}
-    :focus-visible{outline:3px solid #120b52;outline-offset:3px}
-    .knopf{min-height:50px;padding:8px 20px;font-weight:600;background:#fff;border:2px solid #120b52;border-radius:12px}.knopf:hover{background:#ecebff}
-    .haupt{background:#2a20e0;border-color:#2a20e0;color:#fff}.haupt:hover{background:#1a119f}
+    :focus-visible{outline:3px solid #191a1f;outline-offset:3px}
+    .knopf{min-height:50px;padding:8px 20px;font-weight:600;background:#fff;border:1.5px solid #c3c7d1;border-radius:25px}.knopf:hover{background:#f0f1f5}
+    .haupt{background:#191a1f;border-color:#191a1f;color:#fff}.haupt:hover{background:#3a3d48}
     .wahl .knopf{display:block;width:100%;margin-top:10px;text-align:left}
     form p{margin:20px 0 10px}label{display:block;margin-bottom:12px;font-weight:600}
-    input[type=text],input[type=password]{display:block;width:100%;height:50px;margin-top:4px;padding:0 14px;font-weight:400;background:#fff;border:2px solid #120b52;border-radius:12px}
-    .haken{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:400;margin:0}.haken input{width:22px;height:22px;margin:0;accent-color:#120b52}
+    input[type=text],input[type=password]{display:block;width:100%;height:50px;margin-top:4px;padding:0 14px;font-weight:400;background:#fff;border:1.5px solid #868c9b;border-radius:14px}
+    .haken{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:400;margin:0}.haken input{width:22px;height:22px;margin:0;accent-color:#191a1f}
     .reihe{display:flex;flex-wrap:wrap;gap:10px}.fehler{margin-top:14px;color:#b01c2d;font-weight:600}.fehler:empty{display:none}
     .google{display:flex;width:100%;justify-content:center;align-items:center;gap:12px;font-weight:600}.google svg{width:22px;height:22px}
-    .ende{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:2px solid #e3e5ee}.raus{margin-right:auto}`;
+    .ende{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:2px solid #e3e5ee}.raus{margin-right:auto}
+    @keyframes auf{from{opacity:0;transform:translateY(24px) scale(.97)}}@media(prefers-reduced-motion:reduce){.fenster{animation:none}}`;
 
   const G = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 

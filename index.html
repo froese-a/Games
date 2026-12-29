@@ -5,21 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Games: Spiele direkt im Browser</title>
 <meta name="description" content="Farm Tycoon, Ridge Rascals, Fast and Life und Neon Stunt kostenlos im Browser spielen, am Computer und auf dem Handy.">
-<meta name="theme-color" content="#2a20e0">
+<meta name="theme-color" content="#191a1f">
 <link rel="icon" href="bilder/symbol.svg">
 <link rel="stylesheet" href="stil.css">
 </head>
 <body>
 <header>
-  <h1>Games</h1>
-  <button id="konto" type="button">Anmelden</button>
-  <form id="suchform" role="search">
-    <div class="zeile"><label for="suche">Spiel suchen</label><span id="anzahl" role="status"></span></div>
-    <input id="suche" type="search" placeholder="Auto oder Bauernhof" autocomplete="off" enterkeyhint="search">
-  </form>
-  <div id="filter" role="group" aria-label="Nach Kategorie filtern"></div>
+  <div class="leiste">
+    <h1>Games</h1>
+    <form id="suchform" role="search">
+      <label for="suche">Spiel suchen</label>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="m13 13 5 5"/></svg>
+      <input id="suche" type="search" placeholder="Spiel suchen" autocomplete="off" enterkeyhint="search">
+    </form>
+    <button id="konto" type="button">Anmelden</button>
+  </div>
 </header>
 <main>
+  <div class="auswahl">
+    <div id="filter" role="group" aria-label="Nach Kategorie filtern"><span id="pille"></span></div>
+    <p id="anzahl" role="status"></p>
+  </div>
   <ul id="liste"></ul>
   <div id="leer" hidden>
     <p>Dazu gibt es kein Spiel. Versuch ein anderes Wort oder eine andere Kategorie.</p>
