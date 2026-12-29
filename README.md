@@ -25,7 +25,7 @@ Man meldet sich auf der Games-Seite oder in einem der Spiele an, mit Google oder
 
 ## Neues Spiel aufnehmen
 
-Das Spiel in seinem Repository mit GitHub Pages veröffentlichen, dann hier ein Bild (960 × 600) unter `bilder/` legen und einen Eintrag mit der Adresse in `spiele.js` machen. Neue Kategorien erscheinen von selbst als Filter.
+Das Spiel in seinem Repository mit GitHub Pages veröffentlichen, dann hier ein Bild (960 × 600) unter `bilder/` legen und einen Eintrag mit der Adresse und einer Farbe in `spiele.js` machen. Neue Kategorien erscheinen von selbst als Filter.
 
 ## Veröffentlichen
 
@@ -35,4 +35,4 @@ Tests: `node --test test/suche.test.js`
 
 Test für das Konto mit nachgestellten Konten: siehe Kopf von `test/konto.test.js`.
 
-Schrift: Rubik (OFL), im Repository enthalten.
+Schriften: Anybody und Rubik (beide OFL), im Repository enthalten.

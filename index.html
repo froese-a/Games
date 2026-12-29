@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Games: Spiele direkt im Browser</title>
 <meta name="description" content="Farm Tycoon, Ridge Rascals, Fast and Life und Neon Stunt kostenlos im Browser spielen, am Computer und auf dem Handy.">
-<meta name="theme-color" content="#ffcf33">
+<meta name="theme-color" content="#2a20e0">
 <link rel="icon" href="bilder/symbol.svg">
 <link rel="stylesheet" href="stil.css">
 </head>
@@ -14,13 +14,12 @@
   <h1>Games</h1>
   <button id="konto" type="button">Anmelden</button>
   <form id="suchform" role="search">
-    <label for="suche">Spiel suchen</label>
-    <input id="suche" type="search" placeholder="Zum Beispiel Auto oder Bauernhof" autocomplete="off" enterkeyhint="search">
+    <div class="zeile"><label for="suche">Spiel suchen</label><span id="anzahl" role="status"></span></div>
+    <input id="suche" type="search" placeholder="Auto oder Bauernhof" autocomplete="off" enterkeyhint="search">
   </form>
   <div id="filter" role="group" aria-label="Nach Kategorie filtern"></div>
 </header>
 <main>
-  <p id="anzahl" role="status"></p>
   <ul id="liste"></ul>
   <div id="leer" hidden>
     <p>Dazu gibt es kein Spiel. Versuch ein anderes Wort oder eine andere Kategorie.</p>

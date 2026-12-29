@@ -349,17 +349,17 @@
   // ------------------------------------------------------------ Fenster
 
   const STIL = `:host{all:initial}*{box-sizing:border-box}[hidden]{display:none!important}
-    .grund{position:fixed;inset:0;z-index:2147483000;display:flex;overflow:auto;padding:16px;background:rgba(26,33,80,.72);font:400 17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1a2150;-webkit-text-size-adjust:100%}
-    .fenster{margin:auto;width:100%;max-width:460px;padding:24px;background:#fff;border:3px solid #1a2150;border-radius:16px;user-select:text;-webkit-user-select:text}
+    .grund{position:fixed;inset:0;z-index:2147483000;display:flex;overflow:auto;padding:16px;background:rgba(18,11,82,.78);font:400 17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#120b52;-webkit-text-size-adjust:100%}
+    .fenster{margin:auto;width:100%;max-width:460px;padding:24px;background:#fff;border:3px solid #120b52;border-radius:16px;user-select:text;-webkit-user-select:text}
     h2{margin:0 0 10px;font-size:26px;font-weight:800;line-height:1.15;letter-spacing:-.01em}p{margin:0 0 16px}
     button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:disabled{opacity:.55;cursor:default}
-    :focus-visible{outline:3px solid #1a2150;outline-offset:3px}
-    .knopf{min-height:50px;padding:8px 20px;font-weight:600;background:#fff;border:2px solid #1a2150;border-radius:12px}.knopf:hover{background:#fff3c7}
-    .haupt{background:#d42a3c;border-color:#d42a3c;color:#fff}.haupt:hover{background:#b01c2d}
+    :focus-visible{outline:3px solid #120b52;outline-offset:3px}
+    .knopf{min-height:50px;padding:8px 20px;font-weight:600;background:#fff;border:2px solid #120b52;border-radius:12px}.knopf:hover{background:#ecebff}
+    .haupt{background:#2a20e0;border-color:#2a20e0;color:#fff}.haupt:hover{background:#1a119f}
     .wahl .knopf{display:block;width:100%;margin-top:10px;text-align:left}
     form p{margin:20px 0 10px}label{display:block;margin-bottom:12px;font-weight:600}
-    input[type=text],input[type=password]{display:block;width:100%;height:50px;margin-top:4px;padding:0 14px;font-weight:400;background:#fff;border:2px solid #1a2150;border-radius:12px}
-    .haken{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:400;margin:0}.haken input{width:22px;height:22px;margin:0;accent-color:#1a2150}
+    input[type=text],input[type=password]{display:block;width:100%;height:50px;margin-top:4px;padding:0 14px;font-weight:400;background:#fff;border:2px solid #120b52;border-radius:12px}
+    .haken{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:400;margin:0}.haken input{width:22px;height:22px;margin:0;accent-color:#120b52}
     .reihe{display:flex;flex-wrap:wrap;gap:10px}.fehler{margin-top:14px;color:#b01c2d;font-weight:600}.fehler:empty{display:none}
     .google{display:flex;width:100%;justify-content:center;align-items:center;gap:12px;font-weight:600}.google svg{width:22px;height:22px}
     .ende{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:2px solid #e3e5ee}.raus{margin-right:auto}`;
