@@ -3,7 +3,7 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const OBEN = path.join(__dirname, '..', '..'), BILDER = process.argv[2], P = 'demo-admin', PORT = 8014;
-const ORDNER = { Games: path.join(__dirname, '..'), 'Farm-tycoon': path.join(OBEN, 'farm-tycoon'), 'Fast-and-Life': path.join(OBEN, 'fast-and-life', 'web') };
+const ORDNER = { Games: path.join(__dirname, '..'), 'Farm-tycoon': path.join(OBEN, 'farm-tycoon'), 'Hillclimb-Racing': path.join(OBEN, 'hillclimb-racing'), Rider: path.join(OBEN, 'rider'), 'Fast-and-Life': path.join(OBEN, 'fast-and-life', 'web') };
 const CFG = { apiKey: 'fake', authDomain: P + '.firebaseapp.com', projectId: P, testAuth: 'http://127.0.0.1:9099', testFirestore: 'http://127.0.0.1:8080', testTakt: 1000 };
 const DOK = `projects/${P}/databases/(default)/documents`, FS = `http://127.0.0.1:8080/v1/${DOK}`, B = `http://127.0.0.1:${PORT}/`;
 const MINI = '<!DOCTYPE html><meta charset=utf-8><canvas id=canvas></canvas><script src="konto.js"></script><script>window.gestartet=false;Konto.starten({startGame:async()=>{window.gestartet=true}},{});</script>';
@@ -61,7 +61,7 @@ let b;
   const ja = (p) => p.locator('.wahl button').first().click();
   const warten = (p) => p.getByText('Games wird geladen.').waitFor();
   // Schreibversuch an der Oberfläche vorbei, liefert den Status
-  const versuch = (p, writes) => p.evaluate(async ([u, writes]) => (await fetch(u + ':commit', { method: 'POST', headers: { Authorization: 'Bearer ' + await firebase.auth().currentUser.getIdToken() }, body: JSON.stringify({ writes }) })).status, [FS, writes]);
+  const versuch = (p, writes) => p.waitForFunction(() => window.firebase?.apps?.length && firebase.auth().currentUser).then(() => p.evaluate(async ([u, writes]) => (await fetch(u + ':commit', { method: 'POST', headers: { Authorization: 'Bearer ' + await firebase.auth().currentUser.getIdToken() }, body: JSON.stringify({ writes }) })).status, [FS, writes]));
   const lies = (p, pfad) => p.evaluate(async (u) => (await fetch(u, { headers: { Authorization: 'Bearer ' + await firebase.auth().currentUser.getIdToken() } })).status, `${FS}/${pfad}`);
   const setz = (pfad, fields = {}) => ({ update: { name: `${DOK}/${pfad}`, fields } }), weg = (pfad) => ({ delete: `${DOK}/${pfad}` });
   const s = (stringValue) => ({ stringValue });
@@ -125,18 +125,33 @@ let b;
   ok(await hf.getByRole('button', { name: 'Spieler sperren' }).isVisible() && await hf.getByRole('button', { name: 'Konto löschen' }).count() === 0, 'Fast and Life: ein Admin kann sperren, aber keine Konten löschen');
   await hf.close();
   await spielt.goto(B + 'Fast-and-Life/mini.html'); await spielt.waitForFunction('window.gestartet');
+  // Ridge Rascals und Neon Stunt stehen im Menü, die Games-Seite ist nur offen: Dort speichert gerade nichts
+  const [ridge, neon] = await Promise.all([seite(S, 'Hillclimb-Racing/'), seite(S, 'Rider/')]);
+  await drin(ridge); await drin(neon); await ridge.waitForTimeout(1500);
   await farm.bringToFront();
+  // Der letzte Fortschritt kommt vor der Sperre nicht mehr ins Konto und liegt nur im Browser
+  await farm.route('**/documents:commit', (r) => r.abort());
+  await farm.evaluate(() => { game.sim.s.money = 4321; }); await farm.waitForFunction(() => JSON.parse(localStorage['farm-tycoon-v1']).money === 4321);
   await zeile(h, NS).getByRole('button', { name: 'Sperren' }).click(); if (BILDER) await h.screenshot({ path: BILDER + '/sperren.png' });
   await ja(h); await h.getByText('ist gesperrt').waitFor();
-  await farm.evaluate(() => { game.sim.s.money = 4321; });
   await warten(farm); ok(!/sperr|admin/i.test(await farm.evaluate(() => document.body.innerText + [...document.body.children].map((e) => e.shadowRoot?.querySelector('.fenster')?.innerText || '').join())), 'das laufende Spiel hört auf, ohne Hinweis auf die Sperre');
+  await farm.unroute('**/documents:commit');
   if (BILDER) await farm.screenshot({ path: BILDER + '/gesperrt.png' });
   await spielt.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   ok(await bis(() => spielt.evaluate(() => window.gestartet === false)), 'Fast and Life auch'); await spielt.waitForTimeout(1500);
   ok(await spielt.evaluate(() => window.gestartet === false), 'und startet nicht mehr');
+  await Promise.all([ridge, neon, st].map(warten)); ok(true, 'Ridge Rascals und Neon Stunt im Menü und die offene Games-Seite auch'); await ridge.close(); await neon.close();
   await st.goto(B + 'Games/'); await warten(st); ok(true, 'die Games-Seite lädt nicht mehr fertig');
   ok(await versuch(st, [setz(`fortschritt/${us}/spiele/farm-tycoon`, { text: s('{}') })]) === 403 && await versuch(st, [weg('gesperrt/' + us)]) === 403, 'an der Seite vorbei geht es auch nicht');
   await st.evaluate(async () => { await firebase.auth().signOut(); }); await st.reload(); await warten(st); ok(true, 'Abmelden hilft im selben Browser nicht');
+
+  // Neben einem 3D-Spiel oder bei langsamem Netz kommt Firebase manchmal zu spät
+  await S.route('**/firebase/*.js', (r) => new Promise((k) => setTimeout(k, 11000)).then(() => r.continue()).catch(() => {}));
+  await farm.reload({ waitUntil: 'commit' }); await warten(farm); ok(true, 'die Sperre gilt nach dem Neuladen auch, wenn Firebase nicht rechtzeitig lädt'); await S.unroute('**/firebase/*.js');
+  // Geschwister am selben Gerät: über Fast and Life angemeldet
+  const falS = await seite(S, 'Fast-and-Life/'); await falS.evaluate(async ([m]) => { await firebase.auth().createUserWithEmailAndPassword(m, 'geheim1'); }, ['bruder_' + z + '@' + P + '.firebaseapp.com']); await falS.close();
+  await st.reload(); await drin(st); await st.waitForFunction(() => !GamesKonto.ruht); ok(true, 'ein anderes Konto im selben Browser ist nicht gesperrt');
+  await st.evaluate(async () => { await firebase.auth().signOut(); }); await st.reload(); await warten(st); ok(true, 'danach abgemeldet gilt die Sperre wieder');
 
   // ---- Entsperren: von selbst weiter, der Fortschritt ist da
   await zeile(h, NS).getByRole('button', { name: 'Entsperren' }).click(); await h.getByText('kann wieder spielen').waitFor();

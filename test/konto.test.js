@@ -38,7 +38,7 @@ let b;
   const z = String(Date.now()).slice(-7);
   const geraet = async (opt = { viewport: { width: 480, height: 320 } }) => {  // klein, weil 3D ohne Grafikkarte sonst sehr langsam ist
     const c = await b.newContext(opt);
-    c.setDefaultTimeout(12000);
+    c.setDefaultTimeout(30000);  // 3D ohne Grafikkarte braucht nach dem Anmelden bis zu 16 Sekunden
     // 5 Bilder pro Sekunde: Mehrere 3D-Spiele gleichzeitig sind ohne Grafikkarte sonst zu langsam
     await c.addInitScript((cfg) => { window.FIREBASE_CONFIG = cfg; window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 200); }, CFG);
     return c;
