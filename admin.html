@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Games: Admin-Bereich</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#191a1f">
+<link rel="icon" href="bilder/symbol.svg">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<header>
+  <div class="leiste">
+    <h1><a href="./">Games</a></h1>
+    <form id="suchform" role="search" hidden>
+      <label for="suche">Spieler suchen</label>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="m13 13 5 5"/></svg>
+      <input id="suche" type="search" placeholder="Spieler suchen" autocomplete="off" enterkeyhint="search">
+    </form>
+    <div class="rechts"><button id="konto" type="button">Anmelden</button></div>
+  </div>
+</header>
+<main class="verwaltung">
+  <div id="inhalt"><p class="hinweis">Wird geladen …</p></div>
+  <p id="meldung" role="status"></p>
+</main>
+<script src="konto/konto.js"></script>
+<script src="spiele.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

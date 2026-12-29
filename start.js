@@ -119,11 +119,15 @@
     fortschritt = await GamesKonto.fortschritt();
     zeige();
   }
+  async function zeigeAdmin() {
+    try { $('admin').hidden = !await GamesKonto.rolle(); } catch { /* kein Netz: bleibt, wie es ist */ }
+  }
   $('konto').addEventListener('click', () => GamesKonto.oeffne());
   GamesKonto.seite(() => {
     const name = GamesKonto.angemeldet();
     $('konto').textContent = name ? 'Konto: ' + name : 'Anmelden';
     ladeFortschritt();
+    zeigeAdmin();
   });
   // Zurück aus einem Spiel, das in einem anderen Tab lief
   document.addEventListener('visibilitychange', () => { if (!document.hidden) ladeFortschritt(); });
