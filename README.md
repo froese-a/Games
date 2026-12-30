@@ -11,7 +11,7 @@ Die meisten Spiele liegen in ihren eigenen Repositories und werden von ihrer eig
 | Farm Tycoon | [Farm-tycoon](https://github.com/froese-a/Farm-tycoon) |
 | Ridge Rascals | [Hillclimb-Racing](https://github.com/froese-a/Hillclimb-Racing) |
 | Fast and Life | [Fast-and-Life](https://github.com/froese-a/Fast-and-Life) |
-| Neon Stunt | [Rider](https://github.com/froese-a/Rider) |
+| Neon Stunt, auch als Version für alte Geräte (`?leicht`) | [Rider](https://github.com/froese-a/Rider) |
 | Kachelkiste | Ordner `kachelkiste/` in diesem Repository |
 
 ## Games-Konto

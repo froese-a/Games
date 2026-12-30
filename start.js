@@ -46,7 +46,8 @@
   function zeigeStand(s) {
     const text = karten.get(s.id).querySelector('.text');
     text.querySelector('.stand')?.remove();
-    if (fortschritt[s.id]) text.append(el('p', { className: 'stand' }, 'In deinem Konto: ', el('b', {}, fortschritt[s.id])));
+    const stand = fortschritt[s.fortschrittVon || s.id];
+    if (stand) text.append(el('p', { className: 'stand' }, 'In deinem Konto: ', el('b', {}, stand)));
   }
 
   for (const k of ['', ...kategorien]) {
