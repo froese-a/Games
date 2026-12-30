@@ -6,7 +6,7 @@
   const leinwand = $('bild'), stift = leinwand.getContext('2d');
   const ruhig = matchMedia('(prefers-reduced-motion: reduce)');
   const zahl = (n) => n.toLocaleString('de-DE');
-  const GLASUR = ['Kobalt', 'Senf', 'Blattgrün', 'Ziegelrot', 'Creme'];
+  const GLASUR = ['Blau', 'Gelb', 'Grün', 'Rot', 'Weiß'];
 
   let gespeichert = null;
   try { gespeichert = JSON.parse(localStorage.getItem(SCHLUESSEL)); } catch { /* privater Modus */ }
@@ -21,32 +21,7 @@
 
   // ------------------------------------------------------------ Kacheln, einmal je Größe gemalt
 
-  const RUND = Math.PI * 2;
-  const MOTIV = [
-    { grund: '#21509e', male(c) {                          // vier weiße Blütenblätter
-      c.fillStyle = '#f4ecdc';
-      for (let i = 0; i < 4; i++) { c.rotate(RUND / 4); c.beginPath(); c.ellipse(.22, 0, .17, .095, 0, 0, RUND); c.fill(); }
-      c.fillStyle = '#e2a325'; c.beginPath(); c.arc(0, 0, .075, 0, RUND); c.fill();
-    } },
-    { grund: '#e2a325', male(c) {                          // Viertelkreise in den Ecken
-      c.strokeStyle = '#7b3b14'; c.lineWidth = .075;
-      for (const [x, y] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) { c.beginPath(); c.arc(x, y, .34, 0, RUND); c.stroke(); }
-      c.fillStyle = '#7b3b14'; c.beginPath(); c.arc(0, 0, .07, 0, RUND); c.fill();
-    } },
-    { grund: '#23795a', male(c) {                          // Zweig mit zwei Blättern
-      c.rotate(-Math.PI / 4); c.fillStyle = '#c4e3b4';
-      for (const s of [-1, 1]) { c.beginPath(); c.moveTo(-.3, 0); c.quadraticCurveTo(0, s * .4, .34, 0); c.quadraticCurveTo(0, s * .1, -.3, 0); c.fill(); }
-    } },
-    { grund: '#b5392b', male(c) {                          // Raute
-      c.rotate(Math.PI / 4); c.strokeStyle = '#f6d9b8'; c.lineWidth = .07; c.strokeRect(-.21, -.21, .42, .42);
-      c.fillStyle = '#f6d9b8'; c.fillRect(-.075, -.075, .15, .15);
-    } },
-    { grund: '#f4ecdc', male(c) {                          // achtstrahliger Stern
-      c.fillStyle = '#16858f'; c.beginPath();
-      for (let i = 0; i < 16; i++) { const r = i % 2 ? .15 : .35, w = i * RUND / 16; c.lineTo(Math.cos(w) * r, Math.sin(w) * r); }
-      c.fill(); c.fillStyle = '#f4ecdc'; c.beginPath(); c.arc(0, 0, .07, 0, RUND); c.fill();
-    } },
-  ];
+  const FARBEN = ['#2b62b8', '#eba92a', '#45a57d', '#bf3a2b', '#f4ecdc'];   // auch in der Helligkeit verschieden
   let kacheln = new Map(), dichte = 1;
   function kachel(g, groesse) {
     const px = Math.max(4, Math.round(groesse * dichte)), k = g + '/' + px;
@@ -55,8 +30,7 @@
     l.width = l.height = px;
     c.scale(px, px);
     c.beginPath(); c.roundRect(fuge, fuge, 1 - 2 * fuge, 1 - 2 * fuge, .09); c.clip();
-    c.fillStyle = MOTIV[g].grund; c.fillRect(0, 0, 1, 1);
-    c.save(); c.translate(.5, .5); MOTIV[g].male(c); c.restore();
+    c.fillStyle = FARBEN[g]; c.fillRect(0, 0, 1, 1);
     // Glasur: oben Licht, unten dickerer Rand
     const licht = c.createLinearGradient(0, 0, .5, 1);
     licht.addColorStop(0, 'rgba(255,255,255,.34)'); licht.addColorStop(.42, 'rgba(255,255,255,.02)'); licht.addColorStop(1, 'rgba(40,15,0,.16)');
@@ -267,7 +241,7 @@
       const weg = [...new Set(e.reihen.flat())].map((i) => ({ i, g: e.voll[i], warte: 34 * Math.hypot(i % N + .5 - mx, Math.floor(i / N) + .5 - my) }));
       effekt({ art: 'weg', kacheln: weg, dauer: 700 });
       const zeilen = ['+' + zahl(p)];
-      if (e.muster.length) zeilen.push(e.muster.length > 1 ? `${e.muster.length}-mal Muster` : 'Muster');
+      if (e.muster.length) zeilen.push(e.muster.length > 1 ? `${e.muster.length}-mal Farbbonus` : 'Farbbonus');
       if (stand.serie > 1) zeilen.push(`${stand.serie}. Mal in Folge`);
       if (e.danach.every((g) => g < 0)) zeilen.push('Wand leer');
       const { s } = wand;
@@ -428,7 +402,7 @@
   $('hilfe').onclick = () => fenster('So geht’s', `<ul>
     <li>Zieh Teile aus der Kiste auf die Wand. Sind alle drei weg, kommen drei neue.</li>
     <li>Eine volle Reihe verschwindet, waagerecht oder senkrecht. Mehrere auf einmal geben viel mehr Punkte.</li>
-    <li><b>Muster:</b> Besteht eine volle Reihe aus höchstens zwei Kachelsorten, gibt es 30 Punkte extra.</li>
+    <li><b>Farbbonus:</b> Hat eine volle Reihe höchstens zwei Farben, gibt es 30 Punkte extra.</li>
     <li><b>Regal:</b> Hier kannst du ein Teil für später aufheben.</li>
     <li>Passt kein Teil mehr, ist das Spiel vorbei.</li></ul>
     <p>Mit Tastatur: 1 bis 4 nimmt ein Teil, die Pfeiltasten bewegen es, Enter setzt es, R legt es ins Regal.</p>`, 'Weiterspielen');
