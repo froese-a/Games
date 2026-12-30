@@ -5,6 +5,7 @@
 //   bild        Bild im Format 16:10
 //   kategorien  danach wird gefiltert
 //   suchworte   zusätzliche Wörter, die die Suche findet
+//   fortschrittVon  nur bei einer zweiten Version: id des Spiels, dessen Fortschritt sie teilt
 const SPIELE = [
   {
     id: 'fast-and-life',
@@ -46,6 +47,17 @@ const SPIELE = [
     bildtext: 'Motorrad springt nachts über eine Lücke in einer leuchtenden Straße, dahinter eine Stadt',
     kategorien: ['Motorrad', 'Geschicklichkeit', '2D'],
     suchworte: 'rider bike moped stunts salto flip looping rampe neon arcade endlos ein finger handy hochformat',
+  },
+  {
+    id: 'neon-stunt-leicht',
+    fortschrittVon: 'neon-stunt',
+    name: 'Neon Stunt für alte Geräte',
+    text: 'Dieselben 100 Level mit einfacherer Grafik, gemacht für ältere Handys wie das iPhone X. Dein Fortschritt gilt in beiden Versionen.',
+    adresse: 'https://froese-a.github.io/Rider/?leicht',
+    bild: 'bilder/neon-stunt-leicht.jpg',
+    bildtext: 'Motorrad fährt nachts eine leuchtende Rampe hinauf, dahinter eine Stadt',
+    kategorien: ['Motorrad', 'Geschicklichkeit', '2D'],
+    suchworte: 'rider bike moped stunts salto flip leicht lite einfach schwach langsam ruckelt iphone x ios 16 alt altes handy tablet',
   },
   {
     id: 'kachelkiste',
