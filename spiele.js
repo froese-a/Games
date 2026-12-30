@@ -47,4 +47,14 @@ const SPIELE = [
     kategorien: ['Motorrad', 'Geschicklichkeit', '2D'],
     suchworte: 'rider bike moped stunts salto flip looping rampe neon arcade endlos ein finger handy hochformat',
   },
+  {
+    id: 'kachelkiste',
+    name: 'Kachelkiste',
+    text: 'Setz bemalte Kacheln auf die Wand und mach Reihen voll. Ein Teil darfst du dir im Regal für später aufheben.',
+    adresse: 'kachelkiste/',
+    bild: 'bilder/kachelkiste.jpg',
+    bildtext: 'Wand mit bunten, bemalten Kacheln, daneben eine Kiste mit neuen Teilen',
+    kategorien: ['Puzzle', '2D'],
+    suchworte: 'block blöcke blockpuzzle steine fliesen legen knobeln denkspiel raetsel gehirn reihen muster endlos handy hochformat',
+  },
 ];
