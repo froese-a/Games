@@ -4,7 +4,7 @@ Eine Website mit allen Spielen. Man kann sie durchsuchen, nach Kategorien filter
 
 **Spielen:** <https://froese-a.github.io/Games/>
 
-Die Spiele liegen in ihren eigenen Repositories und werden von ihrer eigenen Adresse geladen. Änderungen dort erscheinen hier von selbst.
+Die meisten Spiele liegen in ihren eigenen Repositories und werden von ihrer eigenen Adresse geladen. Änderungen dort erscheinen hier von selbst. Kachelkiste liegt direkt hier.
 
 | Spiel | Repository |
 | --- | --- |
@@ -12,6 +12,7 @@ Die Spiele liegen in ihren eigenen Repositories und werden von ihrer eigenen Adr
 | Ridge Rascals | [Hillclimb-Racing](https://github.com/froese-a/Hillclimb-Racing) |
 | Fast and Life | [Fast-and-Life](https://github.com/froese-a/Fast-and-Life) |
 | Neon Stunt | [Rider](https://github.com/froese-a/Rider) |
+| Kachelkiste | Ordner `kachelkiste/` in diesem Repository |
 
 ## Games-Konto
 
@@ -34,13 +35,13 @@ Man meldet sich auf der Games-Seite oder in einem der Spiele an, mit Google oder
 
 ## Neues Spiel aufnehmen
 
-Das Spiel in seinem Repository mit GitHub Pages veröffentlichen, dann hier ein Bild (960 × 600) unter `bilder/` legen und einen Eintrag mit der Adresse in `spiele.js` machen. Neue Kategorien erscheinen von selbst als Filter.
+Das Spiel in seinem Repository mit GitHub Pages veröffentlichen, dann hier ein Bild (960 × 600) unter `bilder/` legen und einen Eintrag mit der Adresse in `spiele.js` machen. Neue Kategorien erscheinen von selbst als Filter. Kleine Spiele können auch als Ordner hier liegen, dann ist die Adresse zum Beispiel `kachelkiste/`.
 
 ## Veröffentlichen
 
 GitHub Pages, Quelle „Deploy from a branch“, Branch `main`, Ordner `/ (root)`. Adresse: <https://froese-a.github.io/Games/>
 
-Tests: `node --test test/suche.test.js`
+Tests: `node --test test/suche.test.js test/kachelkiste.test.js`
 
 Test für das Konto mit nachgestellten Konten: siehe Kopf von `test/konto.test.js`. Admins und Sperren: `test/admin.test.js`.
 

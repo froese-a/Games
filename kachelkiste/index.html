@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kachelkiste</title>
+<meta name="description" content="Setz bunte Kacheln auf die Wand, mach Reihen voll und heb dir ein Teil im Regal auf. Kostenlos im Browser.">
+<meta name="theme-color" content="#ead9c1">
+<link rel="icon" href="symbol.svg">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<main id="spiel">
+  <header>
+    <div class="kopf">
+      <h1>Kachelkiste</h1>
+      <nav>
+        <button id="hilfe" type="button">Regeln</button>
+        <button id="ton" type="button" aria-pressed="true">Ton an</button>
+        <button id="konto" type="button" hidden>Anmelden</button>
+        <button id="neu" type="button">Neu</button>
+      </nav>
+    </div>
+    <dl>
+      <div><dt>Punkte</dt><dd id="punkte">0</dd></div>
+      <div><dt>Rekord</dt><dd id="rekord">0</dd></div>
+    </dl>
+  </header>
+  <div id="flaeche">
+    <canvas id="bild" tabindex="0" role="application" aria-label="Wand mit 9 mal 9 Feldern. Tasten 1 bis 4 nehmen ein Teil, Pfeiltasten bewegen es, Enter setzt es, R legt es ins Regal."></canvas>
+    <p id="tipp" hidden></p>
+  </div>
+  <p id="ansage" class="unsichtbar" role="status"></p>
+</main>
+<div id="decke" hidden>
+  <section role="dialog" aria-modal="true" aria-labelledby="titel">
+    <h2 id="titel"></h2>
+    <div id="inhalt"></div>
+    <div class="knoepfe"><button id="ja" type="button"></button><button id="nein" type="button"></button></div>
+  </section>
+</div>
+<noscript>Zum Spielen muss JavaScript im Browser eingeschaltet sein.</noscript>
+<script src="logik.js"></script>
+<script src="../konto/konto.js"></script>
+<script src="spiel.js"></script>
+</body>
+</html>
