@@ -9,7 +9,7 @@ let bahn, seg, ms, boden, vx, vy, vz, dreh, gedreht, luft, nick, nv, mh, druck, 
 let von, bis, versatz, punktVersatz, ziel, zielY, serie, tiefe, scheibeNr, tippNr;
 let qx, qy, qz, qh, qk, ql, lx, ly, sl, sh, wx, wz, ww, u, o, t, c, n, a, b, i, j, k, w, seit, plus;
 let bvx, bvy, bvw, vorX, vorY, vorD, schwung;
-let kx, ky, kz, blickX, blickZ, blickY, zurueck, seite, ueber, brenn, yaw, dt, kreis, wackeln, weich;
+let kx, ky, kz, blickX, blickZ, blickY, blickV, zurueck, seite, ueber, brenn, yaw, dt, kreis, wackeln, weich;
 let d, s, y, nd, ns, vorherD, vorherS, vorherY, vorherN, p0, p1, e1, e2, len, bahnen, lx0, ly0, lx1, ly1, rx0, ry0, rx1, ry1, br, farbe, f;
 let px, py, ps, pd, ax, ay, az, bx, by, bz, da, db, grundY, grundH, grundDa, uhr, danach, sperre, schritte, letzte, tippZeit, steinNr, neig, hub, wo, klingel, probiert, tippStufe, rufZeit, nah, vorher, SICHT = 118, lahm = 0;
 let zdx = [], zdy = [], zdreh = [], zber = [], zweg = [], zseg = [];
@@ -67,7 +67,7 @@ function ladeStrecke(nummer) {
   SpurX.leere(); SpurY.leere(); SpurZ.leere(); TX.leere(); TY.leere(); TZ.leere(); TVX.leere(); TVY.leere(); TVZ.leere(); TZeit.leere(); TGross.leere(); TFarbe.leere(); TBild.leere();
   bahn = von; seg = BahnVon[von]; nr = von; ms = 12; boden = 1; mv = 0; vx = 0; vy = 0; mz = 0; mx = 0; my = 0; mw = 0; dreh = 0; gedreht = 0; luft = 0; nick = 0; nv = 0; mh = 0; druck = 0; dv = 0; zeit = 0;
   Punkte = 0; Steine = 0; Salti = 0; serie = 1; Tot = 0; Gewonnen = 0; tiefe = -20; schwung = 0; bvx = 0; bvy = 0; bvw = 0;
-  setzeAufBahn(); blickY = my; zurueck = 5.9; seite = 3.6; ueber = 2.5; brenn = 353; wackeln = 0; neig = 0; danach = 0; uhr = 0; tippZeit = 0;
+  setzeAufBahn(); blickY = my; blickV = 0; zurueck = 5.9; seite = 3.6; ueber = 2.5; brenn = 353; wackeln = 0; neig = 0; danach = 0; uhr = 0; tippZeit = 0;
 }
 
 // ------------------------------------------------------------ Fahrphysik
@@ -264,7 +264,7 @@ function lande(nummer, stelleS, neigung) {
   o = floor((gedreht + 1) / TAU); u = abs(d) < PERFEKT && luft > 0.45;
   c = cos(neigung); n = sin(neigung); e1 = vx * c + vy * n; e2 = vx * n - vy * c;
   b = e2; if (b < 0) b = 0; if (b > 14) b = 14; dv += b * 0.3;
-  wackeln = 0; if (luft > 0.5) { wackeln = b * 0.035; if (wackeln > 0.5) wackeln = 0.5; }
+  wackeln = 0; if (luft > 0.5) { wackeln = (b - 6) * 0.03; if (wackeln < 0) wackeln = 0; if (wackeln > 0.2) wackeln = 0.2; }
   b = e2 * 0.1; if (b > 1.5) b = 1.5;
   nv = dreh; if (nv > 8) nv = 8; if (nv < -8) nv = -8;
   nv = nv * 0.3; if (d > 0) nv -= b; if (d < 0) nv += b;
@@ -385,10 +385,17 @@ function kamera() {
       i++;
     }
   }
-  a = 5.9 + 1.2 * (boden === 0) + 5 * kreis; b = 3.6 + 2.5 * kreis;
-  if (boden === 1) y = my; else { y = my - 8; if (grundDa === 1 && grundY + MITTE > y) y = grundY + MITTE; y = my * 0.75 + y * 0.25; }
+  // Erst bei langen Sprüngen geht die Kamera langsam zurück, kleine Hüpfer über Buckel ändern nichts
+  a = 0; if (boden === 0 && luft > 0.4) a = (luft - 0.4) * 1.5; if (a > 1.2) a = 1.2;
+  a += 5.9 + 5 * kreis; b = 3.6 + 2.5 * kreis;
+  y = my;
   if (kreis === 1) y = PunktY[BahnVon[bahn]] + MITTE + (my - PunktY[BahnVon[bahn]]) * 0.45;
-  weich = 1 - exp(-7 * dt); blickY += (y - blickY) * weich;
+  // Gedämpfte Feder: Auch das Tempo der Kamera ändert sich nur allmählich, deshalb ruckt sie beim Abheben und Landen nicht
+  // Bei langem Fall folgt sie schneller, damit das Motorrad im Bild bleibt
+  o = blickY - y; w = 9; if (abs(o) > 0.8) w += (abs(o) - 0.8) * 6;
+  b = (blickV + w * o) * dt; weich = exp(0 - w * dt);
+  blickV = (blickV - w * b) * weich; blickY = y + (o + b) * weich;
+  b = 3.6 + 2.5 * kreis;
   weich = 1 - exp(-2.5 * dt); zurueck += (a - zurueck) * weich; seite += (b - seite) * weich;
   b = (mv - 14) * 0.7; if (b < 0 || !(Seite === 'fahrt')) b = 0; if (b > 9) b = 9;
   brenn += (353 - b * 6 - brenn) * weich;
