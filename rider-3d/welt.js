@@ -450,7 +450,8 @@ ${HIMMEL} varying vec3 vOrt; void main() {
 
       const rad = motorrad();
       // Spiegelbild in der gläsernen Bahn: dasselbe Motorrad auf dem Kopf, man sieht es durch das Glas
-      const bildUnten = rad.alles.clone(), kippe = new T.Matrix4().makeScale(1, -1, 1).setPosition(0, -2 * MITTE, 0);
+      const bildUnten = rad.alles.clone(), kippe = new T.Matrix4().makeScale(1, -1, 1);
+      const bildRaeder = rad.raeder.map((r) => bildUnten.children[rad.alles.children.indexOf(r)]);
       bildUnten.renderOrder = -1;
       szene.add(rad.alles, bildUnten);
 
@@ -617,10 +618,17 @@ ${HIMMEL} varying vec3 vOrt; void main() {
         const kurve = (richtung(x + 3) - richtung(x - 3)) / 6;
         neigung += (klemme(kurve * m.v * 2.6, -.5, .5) * (m.boden ? 1 : 0) - neigung) * Math.min(1, dt * 5);
         rad.alles.visible = !fahrt.tot || fahrt.tot === 'tiefe';
-        lage(rad.alles.matrix, x, m.y, m.z, m.w, neigung);
+        lage(rad.alles.matrix, x + Math.sin(m.w) * m.druck, m.y - Math.cos(m.w) * m.druck, m.z, m.w, neigung);
+        for (const r of [...rad.raeder, ...bildRaeder]) r.position.y = -MITTE + .37 + m.druck;
         rad.alles.matrixWorldNeedsUpdate = true;
         bildUnten.visible = !sparsam && rad.alles.visible && m.boden && !kreis;
-        bildUnten.matrix.multiplyMatrices(rad.alles.matrix, kippe); bildUnten.matrixWorldNeedsUpdate = true;
+        if (bildUnten.visible) {
+          // An der Bahn gespiegelt, auch wenn das Motorrad gerade nur auf einem Rad steht
+          const c = Math.cos(m.h), n = Math.sin(m.h), q = fahrt.stelle(fahrt.bahnen[m.bahn], m.s), h = 2 * (c * (m.y - q.y) - n * (x - q.x)) - m.druck;
+          lage(M, x + n * h, m.y - c * h, m.z, m.h - m.nick, neigung);
+          bildUnten.matrix.multiplyMatrices(M, kippe);
+        }
+        bildUnten.matrixWorldNeedsUpdate = true;
         for (const r of rad.raeder) r.rotation.z -= Math.max(m.v, 6 * !m.boden) * dt / .37;
         const u = fahrt.unter(x, m.y + .5);
         fleck.visible = !!u && !kreis && rad.alles.visible;
@@ -689,7 +697,7 @@ ${HIMMEL} varying vec3 vOrt; void main() {
           if (e.art === 'bruch') { const p = e.bahn.punkte, q = p[p.length >> 1]; splitter(q.x, q.y + e.bahn.dy, 0, 26, { breit: 3, schnell: 2.5, vy: -2, gross: .75, f: '#8fb8ff' }); }
           if (e.art === 'feder') { splitter(m.x, m.y - .5, 0, 16, { breit: 1.6, schnell: 4, vx: 8, vy: 5, gross: .2, f: '#ffd84d' }); wackeln = .3; }
           if (e.art === 'stein') splitter(e.e.x, e.e.y, 0, 7, { breit: .3, schnell: 4, vx: m.boden ? m.v : m.vx, gross: .16, f: '#ffe14d' });
-          if (e.art === 'landung' && e.luft > .5) wackeln = Math.min(.5, e.luft * .3);
+          if (e.art === 'landung' && e.luft > .5) wackeln = Math.min(.5, Math.max(0, e.auf) * .035);
           if (e.art === 'ziel') for (const s of [-3, 0, 3]) splitter(m.x + 1, m.y + 2.5, s, 40, { breit: 3, schnell: 8, vx: 8, f: s ? '#ffffff' : '#ffe14d' });
         },
       };

@@ -66,3 +66,16 @@ test('Endlos baut immer weiter und bleibt auf ungefähr einer Höhe', () => {
   assert.ok(f.rad.x > 400 && f.bau.x > f.rad.x);
   assert.ok(f.bahnen.every((b) => b.punkte[0].y > -30 && b.punkte[0].y < 14));
 });
+test('Landung auf dem Hinterrad: das Vorderrad kippt nach, statt am Boden zu kleben', () => {
+  const f = new Fahrt({ teil: 'tiefsprung', d: .3, saat: 1, v: 15 }), m = f.rad;
+  let winkel = m.w, seit = 0, dauer = 0;
+  while (!f.tot && !f.gewonnen) {
+    const vorher = m.boden;
+    f.schritt(m.boden || m.gedreht < .1);
+    assert.ok(Math.abs(m.w - winkel) < .15, `kein Ruck bei x=${m.x.toFixed()}`);
+    if (m.boden && !vorher && m.luft > .5) { assert.ok(m.nick > .5); seit = f.zeit; }
+    if (seit && !dauer && m.nick < .05) dauer = f.zeit - seit;
+    winkel = m.w;
+  }
+  assert.ok(f.gewonnen); assert.ok(dauer > .2 && dauer < .8, String(dauer));
+});
