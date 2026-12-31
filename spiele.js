@@ -60,6 +60,16 @@ const SPIELE = [
     suchworte: 'rider bike moped stunts salto flip leicht lite einfach schwach langsam ruckelt iphone x ios 16 alt altes handy tablet',
   },
   {
+    id: 'rider-3d',
+    name: 'Rider 3D',
+    text: 'Fahr mit einem Motorrad aus Glas über gläserne Strecken, dreh Saltos und spring durch Scheiben. 40 Level und ein Endlosmodus.',
+    adresse: 'rider-3d/',
+    bild: 'bilder/rider-3d.jpg',
+    bildtext: 'Motorrad aus Glas von schräg hinten auf einer gläsernen Strecke über dem Meer, daneben Kristallsäulen',
+    kategorien: ['Motorrad', 'Geschicklichkeit', '3D'],
+    suchworte: 'rider3d bike moped stunts salto flip looping rampe glas glass kristall arcade endlos ein finger handy neon stunt',
+  },
+  {
     id: 'kachelkiste',
     name: 'Kachelkiste',
     text: 'Setz bunte Kacheln auf die Wand und mach Reihen voll. Ein Teil darfst du dir im Regal für später aufheben.',

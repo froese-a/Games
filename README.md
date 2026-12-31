@@ -4,7 +4,7 @@ Eine Website mit allen Spielen. Man kann sie durchsuchen, nach Kategorien filter
 
 **Spielen:** <https://froese-a.github.io/Games/>
 
-Die meisten Spiele liegen in ihren eigenen Repositories und werden von ihrer eigenen Adresse geladen. Änderungen dort erscheinen hier von selbst. Kachelkiste liegt direkt hier.
+Die meisten Spiele liegen in ihren eigenen Repositories und werden von ihrer eigenen Adresse geladen. Änderungen dort erscheinen hier von selbst. Kachelkiste und Rider 3D liegen direkt hier.
 
 | Spiel | Repository |
 | --- | --- |
@@ -12,6 +12,7 @@ Die meisten Spiele liegen in ihren eigenen Repositories und werden von ihrer eig
 | Ridge Rascals | [Hillclimb-Racing](https://github.com/froese-a/Hillclimb-Racing) |
 | Fast and Life | [Fast-and-Life](https://github.com/froese-a/Fast-and-Life) |
 | Neon Stunt, auch als Version für alte Geräte (`?leicht`) | [Rider](https://github.com/froese-a/Rider) |
+| Rider 3D | Ordner `rider-3d/` in diesem Repository |
 | Kachelkiste | Ordner `kachelkiste/` in diesem Repository |
 
 ## Games-Konto
@@ -37,11 +38,24 @@ Man meldet sich auf der Games-Seite oder in einem der Spiele an, mit Google oder
 
 Das Spiel in seinem Repository mit GitHub Pages veröffentlichen, dann hier ein Bild (960 × 600) unter `bilder/` legen und einen Eintrag mit der Adresse in `spiele.js` machen. Neue Kategorien erscheinen von selbst als Filter. Kleine Spiele können auch als Ordner hier liegen, dann ist die Adresse zum Beispiel `kachelkiste/`.
 
+## Rider 3D
+
+Ein Finger genügt: Am Boden halten gibt Gas, in der Luft halten dreht einen Rückwärtssalto. Die Kamera fährt schräg hinter dem Motorrad.
+
+| Datei | Inhalt |
+| --- | --- |
+| `rider-3d/logik.js` | Fahrphysik, Abschnitte (`TEILE`) und die 40 Level, ohne Darstellung. Gefahren wird in einer Ebene, die Kurven entstehen erst beim Zeichnen |
+| `rider-3d/welt.js` | Glas, Himmel, Motorrad, Splitter und Kamera. Die Farben der vier Welten stehen in `FARBEN` |
+| `rider-3d/spiel.js` | Eingabe, Menüs, Ton, Spielstand (`rider-3d.v1`) |
+| `rider-3d/three.min.js` | Nur die benutzten Teile von three.js (MIT), gebaut aus `three-auswahl.js` für Safari ab 15 |
+
+Das Glas ist eine eigene, sparsame Formel statt echter Lichtbrechung, damit es auch auf alten Handys läuft. Ruckelt es, senkt das Spiel die Auflösung von selbst. Nach Änderungen an Physik oder Abschnitten den Test laufen lassen: Ein Testfahrer muss jedes Level schaffen.
+
 ## Veröffentlichen
 
 GitHub Pages, Quelle „Deploy from a branch“, Branch `main`, Ordner `/ (root)`. Adresse: <https://froese-a.github.io/Games/>
 
-Tests: `node --test test/suche.test.js test/kachelkiste.test.js`
+Tests: `node --test test/suche.test.js test/kachelkiste.test.js test/rider-3d.test.js`
 
 Test für das Konto mit nachgestellten Konten: siehe Kopf von `test/konto.test.js`. Admins und Sperren: `test/admin.test.js`.
 

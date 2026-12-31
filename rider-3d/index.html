@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rider 3D</title>
+<meta name="description" content="Fahr mit einem Motorrad aus Glas über gläserne Strecken, dreh Saltos und spring durch Scheiben. 40 Level und ein Endlosmodus, kostenlos im Browser.">
+<meta name="theme-color" content="#4f9fd6">
+<link rel="icon" href="symbol.svg">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body data-seite="menue">
+<canvas id="bild" tabindex="0" aria-label="Spielfläche. Halten oder Leertaste: Gas, in der Luft Salto."></canvas>
+
+<div id="anzeige">
+  <div id="fortschritt"><i></i></div>
+  <p id="punkte">0</p>
+  <button id="pause" class="glas rund" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6v12M15.5 6v12"/></svg></button>
+  <p id="ruf" aria-live="polite"></p>
+  <p id="tipp" class="glas" hidden></p>
+</div>
+
+<header id="kopf">
+  <h1>Rider 3D</h1>
+  <div>
+    <p class="glas marke" title="Kristalle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l7 10-7 10-7-10z"/></svg><span class="unsichtbar">Kristalle: </span><b class="steine">0</b></p>
+    <button id="konto" class="glas marke" type="button" hidden>Anmelden</button>
+  </div>
+</header>
+
+<main>
+  <section id="menue" class="glas tafel" aria-label="Menü">
+    <div class="wahl" role="group" aria-label="Spielmodus">
+      <button id="mLevel" type="button"><b></b><span></span></button>
+      <button id="mEndlos" type="button"><b>Endlos</b><span></span></button>
+    </div>
+    <button id="los" class="haupt" type="button">Fahren</button>
+    <div class="zeile">
+      <button id="zuLevel" type="button">Level</button>
+      <button id="zuGarage" type="button">Garage</button>
+      <button id="ton" type="button"></button>
+    </div>
+  </section>
+
+  <section id="garage" class="glas tafel" aria-label="Garage">
+    <div class="titel"><h2 id="radName"></h2><button class="zurueck" type="button">Fertig</button></div>
+    <div id="raeder"></div>
+    <button id="kaufen" class="haupt" type="button"></button>
+  </section>
+
+  <section id="halt" class="glas tafel" aria-label="Pause">
+    <h2>Pause</h2>
+    <button id="weiter" class="haupt" type="button">Weiterfahren</button>
+    <div class="zeile"><button class="nochmal" type="button">Von vorn</button><button class="heim" type="button">Menü</button></div>
+  </section>
+
+  <section id="ende" class="glas tafel" aria-label="Ergebnis">
+    <h2 id="grund"></h2>
+    <dl><div><dt>Punkte</dt><dd id="ePunkte"></dd></div><div><dt>Saltos</dt><dd id="eSalti"></dd></div><div><dt>Kristalle</dt><dd id="eSteine"></dd></div></dl>
+    <p id="rekord"></p>
+    <button id="naechstes" class="haupt" type="button"></button>
+    <div class="zeile"><button id="nochmal2" class="nochmal" type="button">Nochmal</button><button class="heim" type="button">Menü</button></div>
+  </section>
+</main>
+
+<dialog id="levelwahl" class="glas" aria-labelledby="lt">
+  <div class="titel"><h2 id="lt">Level</h2><button id="lzu" type="button">Schließen</button></div>
+  <div id="liste"></div>
+</dialog>
+<p id="fehler" class="glas tafel" hidden></p>
+<noscript>Zum Spielen muss JavaScript im Browser eingeschaltet sein.</noscript>
+<script src="logik.js"></script>
+<script src="three.min.js"></script>
+<script src="welt.js"></script>
+<script src="../konto/konto.js"></script>
+<script src="spiel.js"></script>
+</body>
+</html>
