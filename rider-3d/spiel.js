@@ -98,6 +98,7 @@
   let seite = 'menue', fahrt = null, gas = false, endlos = stand.offen >= LEVEL.length, level = Math.min(stand.offen, LEVEL.length - 1);
   let rest = 0, uhr = 0, vorher = 0, danach = 0, probe = stand.rad, farbwelt = 0, tippStufe = 0, probiert = 0;
 
+  function faerbe(r) { welt.faerbe(r); document.documentElement.style.setProperty('--neon', r.prisma ? '#d9c8ff' : r.farbe); }
   function zeige(s) {
     seite = s;
     document.body.dataset.seite = s;
@@ -108,7 +109,7 @@
     fahrt = new Fahrt({ schau: true, v: 11 });
     farbwelt = endlos ? 0 : LEVEL[level].welt;
     welt.neu(fahrt); welt.welt(farbwelt);
-    probe = stand.rad; welt.faerbe(RAEDER[probe]);
+    probe = stand.rad; faerbe(RAEDER[probe]);
     zeige('menue'); schreibeMenue();
   }
   function schreibeMenue() {
@@ -124,7 +125,7 @@
     fahrt = new Fahrt(endlos ? { endlos: true, saat: Math.floor(Math.random() * 1e9) + 1 } : { level });
     farbwelt = endlos ? 0 : LEVEL[level].welt;
     welt.neu(fahrt); welt.welt(farbwelt);
-    welt.faerbe(RAEDER[stand.rad]);
+    faerbe(RAEDER[stand.rad]);
     rest = danach = 0;
     $('punkte').textContent = '0';
     $('fortschritt').hidden = endlos;
@@ -218,15 +219,17 @@
   // ------------------------------------------------------------ Auflösung passt sich dem Gerät an
 
   const STUFEN = [2, 1.6, 1.25, 1];
+  const MERKE = 'rider-3d.stufe';         // gilt nur für dieses Gerät
   let stufe = 0, langsam = 0, gemessen = 0;
-  function groesse() { welt.groesse(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, STUFEN[stufe])); }
+  function groesse() { welt.groesse(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, STUFEN[stufe]), stufe > 1); }
   function messe(s) {
     if (s > .2) return;                // Tabwechsel
     gemessen++; if (s > 1 / 48) langsam++;
     if (gemessen < 90) return;
-    if (langsam > 40 && stufe < STUFEN.length - 1) { do stufe++; while (stufe < STUFEN.length - 1 && STUFEN[stufe] >= devicePixelRatio); groesse(); }
+    if (langsam > 40 && stufe < STUFEN.length - 1) { do stufe++; while (stufe < STUFEN.length - 1 && STUFEN[stufe] >= devicePixelRatio); groesse(); try { localStorage.setItem(MERKE, stufe); } catch { /* privater Modus */ } }
     gemessen = langsam = 0;
   }
+  try { stufe = Math.min(STUFEN.length - 1, ganz(localStorage.getItem(MERKE))); } catch { /* privater Modus */ }
   addEventListener('resize', groesse);
 
   // ------------------------------------------------------------ Eingabe
@@ -292,14 +295,14 @@
     const k = e.target.closest('button');
     if (!k) return;
     probe = +k.dataset.i;
-    welt.faerbe(RAEDER[probe]); ton.glocke(LEITER[probe], 0, .08, .5); garage();
+    faerbe(RAEDER[probe]); ton.glocke(LEITER[probe], 0, .08, .5); garage();
     $('raeder').querySelector(`[data-i="${probe}"]`).focus({ preventScroll: true });
   };
   $('kaufen').onclick = () => {
     if (!stand.raeder.includes(probe)) { if (stand.steine < RAEDER[probe].preis) return; stand.steine -= RAEDER[probe].preis; stand.raeder.push(probe); }
     stand.rad = probe; speichere(); ton.glocke(1047); garage();
   };
-  document.querySelector('.zurueck').onclick = () => { probe = stand.rad; welt.faerbe(RAEDER[probe]); zeige('menue'); schreibeMenue(); };
+  document.querySelector('.zurueck').onclick = () => { probe = stand.rad; faerbe(RAEDER[probe]); zeige('menue'); schreibeMenue(); };
 
   // ------------------------------------------------------------ Start
 
