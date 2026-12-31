@@ -1,5 +1,6 @@
 // Läuft im Browser (bilder.mjs): Himmel, Säulen, Kristalle, Knöpfe und Schrift. Alles in doppelter Größe.
-globalThis.zeichneAlles = async (schrift) => {
+globalThis.zeichneAlles = async (schrift, TEXTE) => {
+  const uebersetzt = (t) => { if (!Object.hasOwn(TEXTE, t)) throw new Error('Übersetzung fehlt: ' + t); return TEXTE[t]; };
   const f = new FontFace('Mona', `url(data:font/woff2;base64,${schrift})`, { weight: '200 900', stretch: '75% 125%' }); await f.load(); document.fonts.add(f);
   const TAU = Math.PI * 2, aus = {};
   const leinwand = (b, h, male, mx = b / 2, my = h / 2) => { const l = document.createElement('canvas'); l.width = Math.round(b * 2); l.height = Math.round(h * 2); const c = l.getContext('2d'); c.scale(2, 2); male(c, b, h); return { png: l.toDataURL('image/png').split(',')[1], x: mx * 2, y: my * 2 }; };
@@ -79,7 +80,7 @@ globalThis.zeichneAlles = async (schrift) => {
   // ---- Schrift
   const satz = (c, t, x, y, px, dick, art = 'center') => { c.font = `${dick} ${px}px Mona`; c.fontStretch = 'expanded'; c.textAlign = art; c.textBaseline = 'alphabetic'; c.fillText(t, x, y); };
   const messen = document.createElement('canvas').getContext('2d'), breite = (t, px, dick) => { messen.font = `${dick} ${px}px Mona`; messen.fontStretch = 'expanded'; return messen.measureText(t).width; };
-  const zeile = (figur, name, text, px, dick = 700, farbe = '#fff', schein = '#0a0420') => { const b = breite(text, px, dick) + 12, h = px * 1.5 + 6; lege(figur, name, leinwand(b, h, (c) => { c.shadowColor = schein; c.shadowBlur = 8; c.fillStyle = farbe; satz(c, text, b / 2, h * .66, px, dick); })); };
+  const zeile = (figur, name, text, px, dick = 700, farbe = '#fff', schein = '#0a0420') => { text = uebersetzt(text); const b = breite(text, px, dick) + 12, h = px * 1.5 + 6; lege(figur, name, leinwand(b, h, (c) => { c.shadowColor = schein; c.shadowBlur = 8; c.fillStyle = farbe; satz(c, text, b / 2, h * .66, px, dick); })); };
   const glasplatte = (c, x, y, b, h, rund, hell = 1) => { c.beginPath(); c.roundRect(x, y, b, h, rund); c.fillStyle = verlauf(c, x, y, x + b, y + h, [0, `rgba(70,60,130,${.72 * hell})`], [.5, `rgba(26,18,66,${.8 * hell})`], [1, `rgba(40,30,96,${.76 * hell})`]); c.fill(); c.strokeStyle = verlauf(c, x, y, x + b, y + h, [0, '#ffffffb0'], [.4, '#ffffff30'], [1, '#ffffff70']); c.lineWidth = 1; c.stroke(); };
   lege('Schrift', 'titel', leinwand(150, 84, (c) => { c.shadowColor = '#ff2e9a'; c.shadowBlur = 14; c.fillStyle = '#fff'; satz(c, 'Rider', 6, 38, 40, 850, 'left'); satz(c, '3D', 6, 75, 40, 850, 'left'); }));
   for (const [n, t, px] of [['garage', 'Garage', 22], ['pause', 'Pause', 22], ['code', 'Dein Code', 20], ['geschafft', 'Geschafft', 22], ['grund1', 'Auf dem Dach gelandet', 13], ['grund2', 'An der Kante zerschellt', 13], ['grund3', 'In die Tiefe gefallen', 13], ['grund4', 'In Rot gefahren', 16], ['level', 'Level', 16]]) zeile('Schrift', n, t, px, 800);
@@ -89,7 +90,7 @@ globalThis.zeichneAlles = async (schrift) => {
   ['Klinge', 'Kreuzer', 'Buggy'].forEach((t, i) => zeile('Schrift', `modell${i + 1}`, t, 14, 700));
   for (let i = 0; i < 5; i++) for (const p of [0, 1]) { const t = ['', 'Salto', 'Doppelsalto', 'Dreifachsalto', 'Megasalto'][i]; if (i || p) zeile('Schrift', `salto${i}${p}`, p ? (t ? t + ', perfekt' : 'Perfekt') : t, 21, 850, '#fff', '#ff2e9a'); }
   zeile('Schrift', 'scheibe', 'Durchs Glas', 21, 850, '#fff', '#22d3ff');
-  const hinweis = (name, t) => { const b = breite(t, 12.5, 650) + 28; lege('Schrift', name, leinwand(b + 2, 32, (c) => { glasplatte(c, 1, 1, b, 30, 15); c.fillStyle = '#fff'; satz(c, t, b / 2 + 1, 20.4, 12.5, 650); })); };
+  const hinweis = (name, t) => { t = uebersetzt(t); const b = breite(t, 12.5, 650) + 28; lege('Schrift', name, leinwand(b + 2, 32, (c) => { glasplatte(c, 1, 1, b, 30, 15); c.fillStyle = '#fff'; satz(c, t, b / 2 + 1, 20.4, 12.5, 650); })); };
   for (const [n, t] of Object.entries(Rider3D.HINWEISE)) hinweis(n, t);
   hinweis('start', 'Halten, um Gas zu geben'); hinweis('salto', 'In der Luft halten: Salto. Loslassen: gerade landen'); hinweis('falsch', 'Dieser Code stimmt nicht');
   const stein = (c, x, y, g) => { c.beginPath(); c.moveTo(x, y - g); c.lineTo(x + g * .72, y); c.lineTo(x, y + g); c.lineTo(x - g * .72, y); c.closePath(); c.fillStyle = '#ffd83d'; c.fill(); c.beginPath(); c.moveTo(x, y - g); c.lineTo(x + g * .72, y); c.lineTo(x, y); c.closePath(); c.fillStyle = '#fff0a8'; c.fill(); };
@@ -102,7 +103,7 @@ globalThis.zeichneAlles = async (schrift) => {
     if (hell) { c.shadowColor = '#22d3ff'; c.shadowBlur = 9; c.beginPath(); c.roundRect(6, 6, b, h, 12); c.fillStyle = verlauf(c, 6, 6, 6 + b, 6 + h, [0, '#a8efff'], [.4, '#35d5ff'], [1, '#1fb8ee']); c.fill(); c.shadowBlur = 0; c.beginPath(); c.roundRect(8, 7.5, b - 4, h * .42, 10); c.fillStyle = '#ffffff40'; c.fill(); c.fillStyle = '#06041a'; } else { glasplatte(c, 6, 6, b, h, 11); c.fillStyle = '#fff'; }
     male(c, 6 + b / 2, 6 + h / 2);
   }));
-  const wort = (t, px = 13) => (c, x, y) => satz(c, t, x, y + px * .36, px, 750), pfeil = (e) => (c, x, y) => { c.beginPath(); c.moveTo(x - 4 * e, y - 7); c.lineTo(x + 5 * e, y); c.lineTo(x - 4 * e, y + 7); c.closePath(); c.fill(); };
+  const wort = (t, px = 13) => (c, x, y) => satz(c, uebersetzt(t), x, y + px * .36, px, 750), pfeil = (e) => (c, x, y) => { c.beginPath(); c.moveTo(x - 4 * e, y - 7); c.lineTo(x + 5 * e, y); c.lineTo(x - 4 * e, y + 7); c.closePath(); c.fill(); };
   for (const [n, e] of [[1, -1], [2, 1], [9, -1], [10, 1], [11, -1], [12, 1]]) knopf(n, 30, 30, pfeil(e));
   knopf(3, 172, 38, wort('Fahren', 17), true); knopf(4, 172, 30, wort('Endlos')); knopf(5, 82, 30, wort('Garage')); knopf(6, 82, 30, wort('Code')); knopf(7, 172, 28, wort('Ton an', 12)); knopf(8, 172, 28, wort('Ton aus', 12));
   knopf(13, 172, 36, wort('Kaufen', 16), true); knopf(23, 172, 36, wort('Nehmen', 16), true); knopf(15, 172, 30, wort('Zurück'));

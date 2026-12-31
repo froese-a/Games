@@ -19,15 +19,15 @@ await vm.loadProject(fs.readFileSync(new URL('rider-3d.sb3', import.meta.url)));
 let gefragt = 0; Object.defineProperty(vm.runtime, 'redrawRequested', { get: () => gefragt++ > 0, set: () => { gefragt = 0; } });
 vm.runtime.currentStepTime = 1000 / 30;
 const v = (n) => vm.runtime.targets.map((t) => t.lookupVariableByNameAndType(n, '')).find(Boolean), bild = (n = 1) => { while (n--) vm.runtime._step(); };
-vm.greenFlag(); bild(10); v('Testlauf').value = 2; bild(3);
+vm.greenFlag(); bild(10); v('TestMode').value = 2; bild(3);
 let fehler = 0;
 for (let l = +process.argv[2]; l <= +process.argv[3]; l++) {
   const { f, eingabe } = fahre({ level: l - 1, welt: 0 });
-  v('Offen').value = 40; v('Level').value = l; v('Aktion').value = 3; v('Gas').value = 0; bild();
-  for (const g of [...eingabe.slice(1), 1, 1, 1, 1]) { v('Gas').value = g; bild(); if (v('Tot').value > 0 || +v('Gewonnen').value === 1) break; }
-  const gut = f.gewonnen && +v('Gewonnen').value === 1 && +v('Punkte').value === f.punkte;
+  v('Unlocked').value = 40; v('Level').value = l; v('Action').value = 3; v('Throttle').value = 0; bild();
+  for (const g of [...eingabe.slice(1), 1, 1, 1, 1]) { v('Throttle').value = g; bild(); if (v('Crashed').value > 0 || +v('Won').value === 1) break; }
+  const gut = f.gewonnen && +v('Won').value === 1 && +v('Score').value === f.punkte;
   if (!gut) fehler = 1;
-  schreibe(`${gut ? 'ok    ' : 'FEHLER'} Level ${l}, ${v('Punkte').value} Punkte`);
-  v('Aktion').value = 18; bild();
+  schreibe(`${gut ? 'ok    ' : 'FEHLER'} Level ${l}, ${v('Score').value} Punkte`);
+  v('Action').value = 18; bild();
 }
 process.exit(fehler);

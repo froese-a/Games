@@ -1,5 +1,6 @@
 // Erzeugt alle Kostüme: Fahrzeuge aus three.js, der Rest auf einer Leinwand gezeichnet.
 import fs from 'node:fs';
+import { TEXTE } from './englisch.mjs';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const lies = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -20,7 +21,7 @@ export async function erzeuge() {
   await s.addScriptTag({ content: lies('zeichnen.js') });
   const schrift = fs.readFileSync(new URL('../schrift/mona-sans.woff2', import.meta.url)).toString('base64');
   const fahrzeuge = await s.evaluate(([w, d]) => rendereFahrzeuge(w, d), [WINKEL, 2]);
-  const rest = await s.evaluate((f) => zeichneAlles(f), schrift);
+  const rest = await s.evaluate(([f, t]) => zeichneAlles(f, t), [schrift, TEXTE]);
   await b.close();
   return { fahrzeuge, ...rest };
 }

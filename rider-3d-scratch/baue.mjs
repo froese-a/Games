@@ -6,6 +6,7 @@ import sharp from 'sharp';
 import { Welt, uebersetze } from './sprache.mjs';
 import { alsListen } from './strecken.mjs';
 import { erzeuge, WINKEL } from './bilder.mjs';
+import { KOMMENTAR, uebertrage } from './englisch.mjs';
 import { klaenge } from './klaenge.mjs';
 
 const ziel = process.argv[2] || new URL('rider-3d.sb3', import.meta.url), zwischen = process.env.BILDER;
@@ -52,9 +53,10 @@ const targets = FIGUREN.map(([name, datei], i) => ({
 }));
 targets.unshift({
   isStage: true, name: 'Stage', variables: Object.fromEntries([...w.vars].map(([n, v]) => [v.id, [n, v.wert]])), lists: Object.fromEntries([...w.listen].map(([n, l]) => [l.id, [n, l.werte]])), broadcasts: Object.fromEntries([...w.nachrichten].map(([n, id]) => [id, n])),
-  blocks: {}, comments: { info: { blockId: null, x: 40, y: 40, width: 420, height: 260, minimized: false, text: 'Rider 3D für Scratch\n\nSteuerung: Maustaste, Finger oder Leertaste. Am Boden halten = Gas, in der Luft halten = Salto.\n\nFahrt: Physik und 3D-Bild mit dem Stift\nFahrzeug: vorgerenderte Glas-Modelle\nFarbschleier: Farbüberlagerung über dem ganzen Bild\nKnopf, Schrift, Ziffer: Menüs' } },
+  blocks: {}, comments: { info: { blockId: null, x: 40, y: 40, width: 420, height: 260, minimized: false, text: KOMMENTAR } },
   currentCostume: 0, costumes: bilder.figuren['Bühne'].map(kostuem), sounds: [], volume: 100, layerOrder: 0, tempo: 60, videoTransparency: 50, videoState: 'off', textToSpeechLanguage: null,
 });
+uebertrage(targets);
 const projekt = JSON.stringify({ targets, monitors: [], extensions: ['pen'], meta: { semver: '3.0.0', vm: '5.0.300', agent: 'rider-3d-scratch' } });
 zip.file('project.json', projekt);
 const datei = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 9 } });
