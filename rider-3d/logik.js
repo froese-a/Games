@@ -194,7 +194,7 @@
 
   // ------------------------------------------------------------ Level
 
-  const WELTEN = ['Morgenlicht', 'Lagune', 'Abendglut', 'Polarnacht'];
+  const WELTEN = ['Neonbucht', 'Tiefsee', 'Lavaglut', 'Polarnacht'];
   const LEVEL = Array.from({ length: 40 }, (_, i) => ({ welt: Math.floor(i / 10), d: .04 + .92 * (i / 39) ** .85, saat: 7000 + i * 31, teile: 5 + Math.floor(i / 8) }));
 
   function baue(modus) {

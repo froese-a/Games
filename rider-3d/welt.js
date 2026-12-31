@@ -8,36 +8,49 @@ globalThis.RiderWelt = (() => {
   T.ColorManagement.enabled = false;
   const WASSER = -25, SICHT = 210;
 
-  // oben, Horizont, unten (Wasser), Sonne, Akzent der Strecke, Säulen, Sonnenstand [Seite, Höhe]
+  // Nachthimmel: oben, Mitte, Horizont, unten (Wasser), Mond; dazu Neon: akzent = Schienen, zweit = Gegenfarbe
   const FARBEN = [
-    { oben: '#2f86d8', mitte: '#a6dcf7', horizont: '#ffe0c9', unten: '#7fb9c9', sonne: '#fff1d0', akzent: '#ff6b4a', saeulen: ['#ffd2bd', '#bfe6ee', '#ffffff'], stand: [.5, .2] },
-    { oben: '#0a7fb0', mitte: '#6fdcd6', horizont: '#e4fde6', unten: '#0f7f86', sonne: '#ffffff', akzent: '#ffb300', saeulen: ['#8ff0d4', '#c9fff2', '#5ccbe0'], stand: [-.6, .5] },
-    { oben: '#513a94', mitte: '#e8709a', horizont: '#ffb87d', unten: '#a2486f', sonne: '#ffe08a', akzent: '#fff0b8', saeulen: ['#ff9f8a', '#ffd19a', '#c987d6'], stand: [.25, .1] },
-    { oben: '#0d2258', mitte: '#2b6f9e', horizont: '#8fe3cc', unten: '#123a63', sonne: '#d8fff2', akzent: '#8dffd9', saeulen: ['#6fb7ff', '#9affe0', '#a99bff'], stand: [-.4, .3] },
+    { oben: '#05030f', mitte: '#170a3a', horizont: '#5a1a78', unten: '#07051a', sonne: '#ff5fc0', akzent: '#ff2e9a', zweit: '#22d3ff', saeulen: ['#ff3fa8', '#2fd4ff', '#8a5bff'], stand: [.5, .2] },
+    { oben: '#010a10', mitte: '#032836', horizont: '#067a78', unten: '#01141b', sonne: '#8affe6', akzent: '#12ffc4', zweit: '#2f8bff', saeulen: ['#17f5c0', '#2fa8ff', '#b6ff4a'], stand: [-.5, .3] },
+    { oben: '#0c0308', mitte: '#350a1c', horizont: '#a8301c', unten: '#16040c', sonne: '#ffb15a', akzent: '#ff7a1a', zweit: '#ff2f5e', saeulen: ['#ff8a2a', '#ff3b52', '#ffd23f'], stand: [.3, .12] },
+    { oben: '#02040f', mitte: '#0a1746', horizont: '#2f55c4', unten: '#040a22', sonne: '#dcecff', akzent: '#8f7bff', zweit: '#6ff0ff', saeulen: ['#7f8cff', '#7cf3ff', '#e07bff'], stand: [-.4, .26] },
   ];
   const farbe = (h) => new T.Color(h);
   const U = {
     uOben: { value: farbe('#fff') }, uMitte: { value: farbe('#fff') }, uHorizont: { value: farbe('#fff') }, uUnten: { value: farbe('#fff') }, uSonne: { value: farbe('#fff') },
-    uAkzent: { value: farbe('#fff') }, uRichtung: { value: new T.Vector3(1, .3, 0) }, uZeit: { value: 0 }, uRad: { value: new T.Vector3() },
+    uAkzent: { value: farbe('#fff') }, uZweit: { value: farbe('#fff') }, uRichtung: { value: new T.Vector3(1, .3, 0) }, uZeit: { value: 0 }, uRad: { value: new T.Vector3() },
   };
 
   const HIMMEL = `
     #ifndef SCHEIBE
     #define SCHEIBE smoothstep(.9972, .9984, s) * .7
     #endif
-    uniform vec3 uOben, uMitte, uHorizont, uUnten, uSonne, uAkzent, uRichtung, uRad;
+    uniform vec3 uOben, uMitte, uHorizont, uUnten, uSonne, uAkzent, uZweit, uRichtung, uRad;
     uniform float uZeit;
     vec3 himmel(vec3 d) {
       float t = d.y;
       vec3 c = t > 0. ? mix(mix(uHorizont, uMitte, smoothstep(0., .26, t)), uOben, smoothstep(.12, .85, t)) : mix(uHorizont, uUnten, smoothstep(0., .45, -t));
-      // breite, weiche Lichtbänder, damit das Glas etwas zu brechen hat
-      float b = sin(t * 10. + sin(d.x * 2.3 + d.z * 1.7) * 1.4 + d.z * 1.5);
-      c += (vec3(1.) - c) * smoothstep(.3, 1., b) * .42 * smoothstep(-.02, .22, t);
+      // Neonschleier wie Polarlicht, und ein leuchtender Rand am Horizont
+      float b = sin(t * 9. + sin(d.x * 2.3 + d.z * 1.7) * 1.5 + d.z * 1.4 + uZeit * .05);
+      c += mix(uZweit, uAkzent, .5 + .5 * sin(d.x * 2. - d.z * 3.)) * smoothstep(.45, 1., b) * .2 * smoothstep(.03, .3, t) * smoothstep(.95, .4, t);
+      c += uHorizont * exp(-abs(t) * 26.) * .7;
       float s = max(dot(d, uRichtung), 0.);
-      return c + uSonne * (pow(s, 8.) * .1 + pow(s, 90.) * .22 + SCHEIBE);
+      return c + uSonne * (pow(s, 10.) * .12 + pow(s, 120.) * .25 + SCHEIBE);
+    }
+    // Was sich im Glas spiegelt: der Himmel und lange Leuchtröhren darüber, die beim Fahren vorbeiziehen
+    vec3 studio(vec3 d, vec3 ort) {
+      vec3 c = himmel(d);
+      vec2 p = d.xz / max(abs(d.y), .12) + ort.xz * .05;
+      float a = abs(fract(p.x * .31 + p.y * .12) - .5), b = abs(fract(p.y * .27 - p.x * .09 + .3) - .5), oben = smoothstep(.02, .3, d.y);
+      c += (vec3(.95) + uZweit * .4) * smoothstep(.09, .05, a) * oben;
+      c += uAkzent * smoothstep(.07, .03, b) * oben * .9;
+      return c + uZweit * smoothstep(.05, .02, abs(d.y + .16)) * .55;
     }`;
   const PUNKT = `
-    varying vec3 vOrt, vNormale, vTint;
+    varying vec3 vOrt, vNormale, vTint, vKante;
+    #ifdef KANTIG
+      attribute vec3 aKante;
+    #endif
     varying vec2 vBahn;
     #ifdef BAHN
       attribute vec2 aBahn;
@@ -60,6 +73,11 @@ globalThis.RiderWelt = (() => {
       #else
         vBahn = vec2(0.);
       #endif
+      #ifdef KANTIG
+        vKante = aKante;
+      #else
+        vKante = vec3(1.);
+      #endif
       p = modelMatrix * p;
       vOrt = p.xyz;
       vNormale = mat3(modelMatrix) * n;
@@ -69,38 +87,48 @@ globalThis.RiderWelt = (() => {
     precision highp float;
     ${HIMMEL}
     uniform vec3 uFarbe;
-    uniform float uDichte, uAlpha, uLeuchten, uRiss, uPrisma, uEigen;
-    varying vec3 vOrt, vNormale, vTint;
+    uniform float uDichte, uAlpha, uLeuchten, uRiss, uPrisma, uEigen, uWoelbung, uSchliff;
+    varying vec3 vOrt, vNormale, vTint, vKante;
     varying vec2 vBahn;
     void main() {
       vec3 v = normalize(vOrt - cameraPosition), n = normalize(vNormale);
+      #ifdef KANTIG
+        // Jede Facette ist leicht gewölbt, damit Lichter darüber wandern statt sie flach zu füllen
+        n = normalize(n + (vOrt - uRad) * uWoelbung);
+      #endif
       if (dot(v, n) > 0.) n = -n;
       float f = pow(1. - max(-dot(v, n), 0.), 3.5);
       vec3 tint = uFarbe * vTint;
       if (uPrisma > 0.) tint = mix(tint, .62 + .38 * cos(6.283 * (n.x * .5 + n.y * .7 + v.x * .6 + uZeit * .05) + vec3(0., 2.1, 4.2)), uPrisma);
       vec3 g = vec3(himmel(refract(v, n, .74)).r, himmel(refract(v, n, .69)).g, himmel(refract(v, n, .64)).b);
-      // Eigene Farbe: gefärbtes Glas nimmt vom Himmel nur die Helligkeit, sonst wird Rot vor Türkis braun
-      g = mix(g, vec3(dot(g, vec3(.3, .59, .11)) * .5 + .66), uEigen);
+      // Gefärbtes Glas: Grundhelligkeit von innen, dazu das Licht, das hindurchscheint
+      g = mix(g, vec3(dot(g, vec3(.3, .59, .11)) * .9 + .16 + .8 * pow(.5 + .5 * dot(refract(v, n, .67), normalize(vec3(.3, .8, .5))), 4.)), uEigen);
       g *= mix(vec3(1.), tint, uDichte);
-      vec3 s = himmel(reflect(v, n));
-      vec3 c = mix(g, s, .06 + .8 * f);
-      c += uSonne * pow(max(dot(reflect(v, n), uRichtung), 0.), 90.) * .8 + f * .16;
-      c = mix(c, tint, uLeuchten);
+      vec3 s = studio(reflect(v, n), vOrt);
+      vec3 c = g * (1. - .5 * f) + s * mix(.16 + .84 * f, .5 + .5 * f, uEigen) * mix(vec3(1.), tint + .25, uEigen * .35);
+      c += (uSonne + .5) * pow(max(dot(reflect(v, n), uRichtung), 0.), 120.) * .9;
+      #ifdef KANTIG
+        // Geschliffene Kanten fangen Licht
+        vec3 kk = vKante / max(fwidth(vKante), vec3(1e-4));
+        c += (tint * .7 + .3) * (1. - smoothstep(.3, 1.2, min(kk.x, min(kk.y, kk.z)))) * .26 * uSchliff;
+      #endif
+      c = mix(c, tint * 1.05, uLeuchten);
       float a = uAlpha + (1. - uAlpha) * f;
       #ifdef BAHN
         // vBahn.x: Weg entlang der Bahn, .y: 0 Glas, 1 leuchtende Schiene, 2 Schliffkante
         float schiene = 1. - step(.5, abs(vBahn.y - 1.)), kante = step(1.5, vBahn.y);
         float strich = smoothstep(.06, .03, abs(fract(vBahn.x / 4.) - .5)) * (1. - schiene) * (1. - kante) * step(.02, abs(vNormale.y));
-        c = mix(c, vec3(1.), strich * .55 + kante * .5);
-        c = mix(c, uAkzent, schiene * .92);
-        a = max(a, max(schiene, max(kante * .92, strich * .8)));
+        c = mix(c, uZweit, strich * .5 + kante * .35);
+        c = mix(c, uAkzent * 1.1 + .12, schiene);
+        a = max(a, max(schiene, max(kante * .92, strich * .7)));
       #endif
       #ifdef SAEULE
         // vBahn.x: rundherum, ganze Zahlen sind die senkrechten Kanten, -1 oben. vBahn.y: Höhe
-        float deckel = step(vBahn.x, -.5), rand = (1. - deckel) * smoothstep(.455, .475, abs(fract(vBahn.x) - .5)) * smoothstep(95., 35., distance(vOrt, cameraPosition));
-        c = mix(c, mix(s, vec3(1.), .35), deckel * .6);
-        c = mix(c, vec3(1.), rand * .6);
-        a = max(mix(.22, .62, vBahn.y) + f * .35, max(rand * .85, deckel * .75));
+        if (vBahn.x < -.5 && vOrt.y < ${WASSER}.) discard;                // Deckel im Spiegelbild sähe man von unten
+        float deckel = step(vBahn.x, -.5), rand = (1. - deckel) * smoothstep(.455, .475, abs(fract(vBahn.x) - .5)) * smoothstep(150., 50., distance(vOrt, cameraPosition));
+        c = mix(c, s * .6 + tint * .3, deckel * .7);
+        c = mix(c, tint, rand * .95);
+        a = max(.5 + f * .35, max(rand, deckel * .85));
       #endif
       c = mix(c, vec3(1.), uRiss * (.45 + .3 * step(.5, fract(vOrt.x * 1.7 + vOrt.z * 2.3))));
       float w = distance(vOrt, cameraPosition);
@@ -109,8 +137,8 @@ globalThis.RiderWelt = (() => {
     }`;
   function glas(o = {}) {
     return new T.ShaderMaterial({
-      vertexShader: PUNKT, fragmentShader: GLAS, defines: o.bahn ? { BAHN: 1 } : o.fern ? { SAEULE: 1 } : {}, transparent: (o.alpha ?? 1) < 1 || !!o.fern, side: o.beide ? T.DoubleSide : 0,
-      uniforms: { ...U, uFarbe: { value: farbe(o.farbe || '#fff') }, uDichte: { value: o.dichte ?? .6 }, uAlpha: { value: o.alpha ?? 1 }, uLeuchten: { value: o.leuchten ?? 0 }, uRiss: { value: 0 }, uEigen: { value: o.eigen ?? 0 }, uPrisma: { value: 0 } },
+      vertexShader: PUNKT, fragmentShader: GLAS, defines: o.kantig ? { KANTIG: 1 } : o.bahn ? { BAHN: 1 } : o.fern ? { SAEULE: 1 } : {}, transparent: (o.alpha ?? 1) < 1 || !!o.fern, side: o.beide ? T.DoubleSide : 0,
+      uniforms: { ...U, uFarbe: { value: farbe(o.farbe || '#fff') }, uDichte: { value: o.dichte ?? .6 }, uAlpha: { value: o.alpha ?? 1 }, uLeuchten: { value: o.leuchten ?? 0 }, uRiss: { value: 0 }, uEigen: { value: o.eigen ?? 0 }, uPrisma: { value: 0 }, uWoelbung: { value: o.woelbung ?? 0 }, uSchliff: { value: o.schliff ?? 1 } },
     });
   }
 
@@ -195,67 +223,97 @@ globalThis.RiderWelt = (() => {
   // ------------------------------------------------------------ Motorrad
 
   const RAEDER = [
-    { name: 'Klar', preis: 0, farbe: '#ff7a5c' }, { name: 'Meerglas', preis: 40, farbe: '#3fd9b8' },
-    { name: 'Bernstein', preis: 80, farbe: '#ffb32e' }, { name: 'Kobalt', preis: 140, farbe: '#3d6bff' },
-    { name: 'Rubin', preis: 220, farbe: '#f0264f' }, { name: 'Amethyst', preis: 320, farbe: '#a45cff' },
-    { name: 'Rauchglas', preis: 450, farbe: '#3a4552' }, { name: 'Prisma', preis: 700, farbe: '#ffffff', prisma: 1 },
+    { name: 'Eisblau', preis: 0, farbe: '#2fd8ff' }, { name: 'Smaragd', preis: 40, farbe: '#1fffa0' },
+    { name: 'Bernstein', preis: 80, farbe: '#ffa51f' }, { name: 'Kobalt', preis: 140, farbe: '#3f63ff' },
+    { name: 'Rubin', preis: 220, farbe: '#ff2350' }, { name: 'Amethyst', preis: 320, farbe: '#b44dff' },
+    { name: 'Rauchglas', preis: 450, farbe: '#8c9db3' }, { name: 'Prisma', preis: 700, farbe: '#ffffff', prisma: 1 },
   ];
-  RAEDER[0].name = 'Koralle';
+
+  // Jedes Dreieck wird eine eigene, flache Facette und kennt seine Kanten (aKante)
+  function facetten(g) {
+    const f = g.index ? g.toNonIndexed() : g, n = f.attributes.position.count, k = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) k[i * 3 + i % 3] = 1;
+    f.setAttribute('aKante', new T.BufferAttribute(k, 3));
+    f.computeVertexNormals();
+    return f;
+  }
+  // Körper aus Querschnitten: [x, [y, z], ...], jeweils die rechte Hälfte von oben nach unten, links gespiegelt
+  function schliff(ringe) {
+    const voll = ringe.map(([x, ...p]) => [...p, ...p.slice(1, -1).reverse().map(([y, z]) => [y, -z])].map(([y, z]) => [x, y, z])), o = [];
+    const m = voll[0].length, dreieck = (a, b, c) => o.push(...a, ...b, ...c);
+    for (let i = 1; i < voll.length; i++) for (let j = 0; j < m; j++) {
+      const a = voll[i - 1][j], b = voll[i - 1][(j + 1) % m], c = voll[i][j], d = voll[i][(j + 1) % m];
+      if ((i + j) % 2) { dreieck(a, b, c); dreieck(b, d, c); } else { dreieck(a, b, d); dreieck(a, d, c); }
+    }
+    const e = voll[voll.length - 1];
+    for (let j = 1; j < m - 1; j++) { dreieck(voll[0][0], voll[0][j + 1], voll[0][j]); dreieck(e[0], e[j], e[j + 1]); }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.BufferAttribute(new Float32Array(o), 3));
+    return facetten(g);
+  }
 
   function motorrad() {
-    const alles = new T.Group(), lack = glas({ dichte: .95, alpha: .8, eigen: .85 }), hell = glas({ farbe: '#f4fbff', dichte: .75, eigen: .6 }), dunkel = glas({ farbe: '#1b2a38', dichte: .93 }),
-      licht = glas({ leuchten: .85 }), rot = glas({ farbe: '#ff2b3d', leuchten: .95 }), scheibe = glas({ alpha: .45, dichte: .2, beide: true });
+    const alles = new T.Group(), kantig = true;
+    const lack = glas({ dichte: .96, alpha: .88, eigen: 1, kantig, woelbung: .3 }), dunkel = glas({ farbe: '#141a2c', dichte: .95, eigen: 1, kantig, woelbung: .2, schliff: .25 }), chrom = glas({ farbe: '#dfe9ff', dichte: .8, eigen: 1, kantig }),
+      licht = glas({ leuchten: 1 }), kern = glas({ leuchten: .8 }), rot = glas({ farbe: '#ff2440', leuchten: 1 }), scheibe = glas({ farbe: '#cfe6ff', alpha: .4, dichte: .5, eigen: .5, kantig });
     const da = (g, m, x = 0, y = 0, z = 0) => { const k = new T.Mesh(g, m); k.position.set(x, y, z); alles.add(k); return k; };
-    const stab = (m, a, b, r, r2 = r) => {
-      const u = new T.Vector3(...a), w = new T.Vector3(...b), l = u.distanceTo(w), k = da(new T.CapsuleGeometry(1, l / r, 5, 12), m);
-      k.scale.set(r, r, r2); k.position.copy(u).add(w).multiplyScalar(.5);
+    const splitterG = facetten(new T.OctahedronGeometry(1)), stabG = facetten(new T.CylinderGeometry(1, 1, 1, 6));
+    const klinge = (m, x, y, z, a, b, c, dreh = 0) => { const k = da(splitterG, m, x, y, z); k.scale.set(a, b, c); k.rotation.z = dreh; return k; };
+    const stab = (m, a, b, r) => {
+      const u = new T.Vector3(...a), w = new T.Vector3(...b), k = da(stabG, m);
+      k.scale.set(r, u.distanceTo(w), r); k.position.copy(u).add(w).multiplyScalar(.5);
       k.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), w.sub(u).normalize());
-      return k;
     };
-    const koerper = (punkte, breite, m) => {
-      const f = new T.Shape();
-      punkte.forEach(([x, y], i) => (i ? f.lineTo(x, y) : f.moveTo(x, y)));
-      const g = new T.ExtrudeGeometry(f, { depth: breite, bevelThickness: .08, bevelSize: .07, bevelSegments: 3, steps: 1 });
-      g.translate(0, 0, -breite / 2);
-      return da(g, m);
-    };
-    // Verkleidung, Tank, Heck
-    koerper([[-.42, .2], [-.1, .4], [.2, .43], [.5, .36], [.98, .1], [.9, -.02], [.55, -.06], [.36, -.26], [-.24, -.24], [-.34, 0]], .26, lack);
-    koerper([[-1.12, .5], [-.5, .24], [-.36, .26], [-.42, .14], [-.62, .12], [-1.02, .36]], .16, lack);
-    koerper([[-.2, -.12], [.3, -.12], [.26, -.34], [-.16, -.34]], .3, dunkel);
-    const f = koerper([[.42, .42], [.62, .62], [.68, .6], [.88, .22]], .18, scheibe); f.renderOrder = 3;
-    const raeder = [[-.74, .15], [.76, .11]].map(([x, dick]) => {
+    // Leuchtender Kern, den man durch das Glas sieht
+    klinge(kern, .2, .12, 0, .5, .1, .07, -.12);
+    klinge(dunkel, .08, -.24, 0, .34, .17, .2);
+    // Verkleidung und Tank
+    da(schliff([
+      [-.46, [.27, 0], [.25, .07], [.18, .1], [.1, .07], [.07, 0]],
+      [-.2, [.45, 0], [.37, .15], [.16, .2], [-.12, .15], [-.2, 0]],
+      [.12, [.55, 0], [.45, .19], [.17, .3], [-.22, .17], [-.32, 0]],
+      [.36, [.52, 0], [.43, .22], [.18, .27], [-.14, .2], [-.24, 0]],
+      [.62, [.43, 0], [.35, .18], [.24, .31], [.15, .2], [.12, 0]],
+      [.88, [.29, 0], [.25, .13], [.19, .19], [.14, .11], [.13, 0]],
+      [1.16, [.1, 0], [.09, .03], [.08, .04], [.07, .02], [.06, 0]],
+    ]), lack);
+    // Heck, läuft spitz nach oben aus
+    da(schliff([
+      [-1.34, [.72, 0], [.71, .02], [.7, .03], [.69, .02], [.68, 0]],
+      [-1.02, [.58, 0], [.54, .1], [.47, .15], [.43, .07], [.42, 0]],
+      [-.68, [.4, 0], [.36, .12], [.29, .18], [.22, .09], [.2, 0]],
+      [-.36, [.3, 0], [.27, .1], [.19, .14], [.1, .08], [.06, 0]],
+    ]), lack);
+    da(schliff([[-.86, [.53, 0], [.51, .07], [.45, .1], [.44, .05], [.44, 0]], [-.56, [.43, 0], [.4, .1], [.33, .12], [.32, .06], [.32, 0]], [-.26, [.44, 0], [.38, .08], [.3, .1], [.3, .05], [.3, 0]]]), dunkel);
+    da(schliff([[.3, [.53, 0], [.5, .1], [.45, .15], [.43, .08], [.42, 0]], [.48, [.62, 0], [.56, .1], [.44, .19], [.4, .1], [.38, 0]], [.9, [.33, 0], [.3, .08], [.25, .13], [.22, .06], [.22, 0]]]), scheibe).renderOrder = 3;
+    const raeder = [[-.74, 1.7], [.76, 1.15]].map(([x, dick]) => {
       const r = new T.Group();
       r.position.set(x, -MITTE + .37, 0);
-      const reifen = new T.Mesh(new T.TorusGeometry(.265, .105, 10, 28), dunkel); reifen.scale.z = dick / .09;
-      const felge = new T.Mesh(new T.TorusGeometry(.19, .028, 8, 28), licht); felge.scale.z = 4.4 * dick / .11;
-      r.add(reifen, felge);
-      for (let i = 0; i < 3; i++) { const s = new T.Mesh(new T.BoxGeometry(.37, .035, .06), hell); s.rotation.z = i * Math.PI / 3; r.add(s); }
+      const teil = (g, m, z) => { const k = new T.Mesh(g, m); k.scale.z = z; r.add(k); return k; };
+      teil(facetten(new T.TorusGeometry(.275, .095, 6, 18)), dunkel, dick);
+      teil(new T.TorusGeometry(.2, .017, 6, 36), licht, 1).position.z = .085 * dick;
+      teil(new T.TorusGeometry(.2, .017, 6, 36), licht, 1).position.z = -.085 * dick;
+      for (let i = 0; i < 5; i++) { const w = i * Math.PI * .4, k = teil(splitterG, chrom, .05); k.position.set(Math.cos(w) * .1, Math.sin(w) * .1, 0); k.scale.set(.11, .035, .06); k.rotation.z = w + .35; }
       alles.add(r);
       return r;
     });
     for (const e of [-1, 1]) {
-      stab(hell, [.5, .3, e * .13], [.76, -.25, e * .15], .032);
-      stab(hell, [-.18, -.16, e * .15], [-.74, -.25, e * .2], .04);
-      stab(dunkel, [.44, .44, e * .1], [.4, .47, e * .36], .03);
-      // Fahrer: Beine, Arme
-      stab(hell, [-.42, .4, e * .13], [.02, .2, e * .25], .095);
-      stab(hell, [.02, .2, e * .25], [-.3, -.14, e * .24], .07);
-      stab(dunkel, [-.32, -.17, e * .24], [-.14, -.2, e * .25], .06);
-      stab(hell, [.1, .84, e * .2], [.2, .56, e * .33], .065);
-      stab(hell, [.2, .56, e * .33], [.41, .5, e * .32], .055);
-      stab(dunkel, [.39, .5, e * .32], [.44, .5, e * .32], .062);
+      stab(chrom, [.5, .36, e * .13], [.76, -.25, e * .15], .03);
+      stab(chrom, [-.12, -.18, e * .17], [-.74, -.25, e * .21], .042);
+      stab(dunkel, [.38, .5, e * .1], [.3, .5, e * .4], .028);
+      stab(chrom, [-.1, -.3, e * .16], [-.6, -.02, e * .24], .045);        // Auspuff
+      stab(rot, [-.6, -.02, e * .24], [-.63, -.005, e * .245], .034);
+      klinge(lack, .4, .12, e * .3, .46, .1, .035, .28);                   // Klingen an den Seiten
+      klinge(lack, .02, -.16, e * .24, .36, .09, .03, -.18);
+      klinge(lack, -.86, .4, e * .16, .32, .06, .025, -.36);
+      klinge(licht, .3, .02, e * .3, .3, .014, .012, .28);
+      klinge(licht, .93, .2, e * .15, .1, .025, .02, -.35);
     }
-    stab(hell, [-.38, .47, 0], [.06, .82, 0], .16, .22);
-    stab(lack, [-.33, .58, 0], [-.04, .86, 0], .115, .15);        // Rückenplatte
-    da(new T.SphereGeometry(.185, 20, 16), lack, .24, 1.04).scale.set(1.12, 1, .95);
-    da(new T.SphereGeometry(.17, 18, 12), dunkel, .345, 1.035).scale.set(.75, .5, .9);
-    da(new T.BoxGeometry(.05, .06, .24), rot, -1.13, .47);
-    da(new T.SphereGeometry(.07, 10, 8), licht, .98, .1).scale.set(.6, .8, 1.6);
+    klinge(rot, -1.2, .62, 0, .07, .035, .12);
     alles.matrixAutoUpdate = false;
     return {
       alles, raeder,
-      faerbe(r) { for (const m of [lack, licht]) { m.uniforms.uFarbe.value.set(r.farbe); m.uniforms.uPrisma.value = r.prisma || 0; } },
+      faerbe(r) { for (const m of [lack, licht, kern]) { m.uniforms.uFarbe.value.set(r.farbe); m.uniforms.uPrisma.value = r.prisma || 0; } },
     };
   }
 
@@ -264,7 +322,7 @@ globalThis.RiderWelt = (() => {
   return {
     RAEDER, FARBEN,
     starte(leinwand) {
-      const zeichner = new T.WebGLRenderer({ canvas: leinwand, antialias: true, powerPreference: 'high-performance' });
+      const zeichner = new T.WebGLRenderer({ canvas: leinwand, antialias: false, powerPreference: 'high-performance' });
       const szene = new T.Scene(), kamera = new T.PerspectiveCamera(60, 1, .1, 900), ruhig = matchMedia('(prefers-reduced-motion: reduce)');
       const viele = (g, m, n, bunt) => {
         const k = new T.InstancedMesh(g, m, n);
@@ -282,7 +340,7 @@ globalThis.RiderWelt = (() => {
       }));
       kugel.renderOrder = -2; kugel.frustumCulled = false;
       const wasser = new T.Mesh(new T.CircleGeometry(560, 48).rotateX(-Math.PI / 2), new T.ShaderMaterial({
-        uniforms: U,
+        uniforms: U, transparent: true,
         vertexShader: 'varying vec3 vOrt; void main() { vec4 p = modelMatrix * vec4(position, 1.); vOrt = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
         fragmentShader: `precision highp float;
 #define SCHEIBE pow(s, 260.) * .8
@@ -293,7 +351,7 @@ ${HIMMEL} varying vec3 vOrt; void main() {
           vec3 d = reflect(v, n); d.y = abs(d.y);
           float f = .22 + .78 * pow(1. - max(-dot(v, n), 0.), 3.);
           vec3 c = mix(uUnten, himmel(normalize(d)), f);
-          gl_FragColor = vec4(mix(c, uHorizont, smoothstep(90., 420., w)), 1.); }`,
+          gl_FragColor = vec4(mix(c, uHorizont * 1.1, smoothstep(120., 480., w)), mix(.5 + n.x * 1.6, 1., smoothstep(60., 240., w))); }`,
       }));
       wasser.position.y = WASSER; wasser.renderOrder = -1;
       szene.add(kugel, wasser);
@@ -303,17 +361,19 @@ ${HIMMEL} varying vec3 vOrt; void main() {
       const spitze = saeule.attributes.position;
       for (let i = 0; i < spitze.count; i++) if (spitze.getY(i) > .5) spitze.setY(i, 1 + spitze.getX(i) * .09);
       saeule.computeVertexNormals();
-      const saeulen = viele(saeule, glas({ dichte: .55, fern: true }), 150, true);
+      const saeulen = viele(saeule, glas({ dichte: .85, eigen: .25, fern: true }), 150, true), gespiegelt = viele(saeule, saeulen.material, 150, true);
+      gespiegelt.renderOrder = -3;
 
-      const steine = viele(new T.OctahedronGeometry(.34), glas({ farbe: '#ffd83d', dichte: .8, leuchten: .35, eigen: .9 }), 90);
-      const scheiben = viele(new T.CylinderGeometry(1.75, 1.75, .1, 40).rotateZ(Math.PI / 2), glas({ alpha: .3, dichte: .2 }), 20);
-      const ringe = viele(new T.TorusGeometry(1.8, .07, 8, 40).rotateY(Math.PI / 2), glas({ leuchten: .8 }), 20);
-      const walzen = viele(new T.CylinderGeometry(1.15, 1.15, 2.5, 10).toNonIndexed().rotateX(Math.PI / 2), glas({ farbe: '#ff2440', dichte: .95, leuchten: .2, eigen: .9, alpha: .78 }), 12);
+      const steine = viele(new T.OctahedronGeometry(.34), glas({ farbe: '#ffd83d', dichte: .8, leuchten: .55, eigen: 1 }), 90);
+      const scheiben = viele(new T.CylinderGeometry(1.75, 1.75, .1, 40).rotateZ(Math.PI / 2), glas({ alpha: .22, dichte: .2 }), 20);
+      const ringe = viele(new T.TorusGeometry(1.8, .07, 8, 40).rotateY(Math.PI / 2), glas({ leuchten: 1 }), 20);
+      ringe.material.uniforms.uFarbe = U.uZweit;
+      const walzen = viele(new T.CylinderGeometry(1.15, 1.15, 2.5, 10).toNonIndexed().rotateX(Math.PI / 2), glas({ farbe: '#ff2440', dichte: .95, leuchten: .55, eigen: 1, alpha: .85 }), 12);
       walzen.geometry.computeVertexNormals();
-      const pfosten = viele(new T.CylinderGeometry(.09, .09, 1, 8), glas({ farbe: '#ff9aa6', dichte: .7 }), 24);
-      const scherben = viele(new T.CylinderGeometry(.5, .5, .06, 3).toNonIndexed(), glas({ dichte: .85, eigen: .6 }), 260, true);
+      const pfosten = viele(new T.CylinderGeometry(.09, .09, 1, 8), glas({ farbe: '#ff3b57', leuchten: .8 }), 24);
+      const scherben = viele(new T.CylinderGeometry(.5, .5, .06, 3).toNonIndexed(), glas({ dichte: .9, eigen: 1, leuchten: .35 }), 260, true);
       scherben.geometry.computeVertexNormals();
-      const tor = new T.Mesh(new T.TorusGeometry(4.6, .32, 12, 56).rotateY(Math.PI / 2), glas({ dichte: .3 }));
+      const tor = new T.Mesh(facetten(new T.TorusGeometry(4.6, .34, 6, 32).rotateY(Math.PI / 2)), glas({ farbe: '#cfd8ff', dichte: .5, eigen: .6, kantig: true }));
       const torlicht = new T.Mesh(new T.TorusGeometry(4.2, .09, 8, 56).rotateY(Math.PI / 2), glas({ leuchten: .95 }));
       torlicht.material.uniforms.uFarbe = U.uAkzent;
       for (const k of [tor, torlicht]) { k.matrixAutoUpdate = false; k.visible = false; szene.add(k); }
@@ -324,7 +384,7 @@ ${HIMMEL} varying vec3 vOrt; void main() {
         vertexShader: 'varying vec2 vU; void main() { vU = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
         fragmentShader: `precision highp float; uniform vec3 uFarbe; uniform float uKraft; varying vec2 vU; void main() {
           float r = length(vU), ring = smoothstep(.25, .0, abs(r - .62));
-          gl_FragColor = vec4(mix(uFarbe * .32, uFarbe + .35, ring * .7), smoothstep(1., .35, r) * .62 * uKraft); }`,
+          gl_FragColor = vec4(uFarbe * (.5 + ring * .9), smoothstep(1., .2, r) * (.34 + ring * .5) * uKraft); }`,
       }));
       fleck.matrixAutoUpdate = false; fleck.renderOrder = 2;
       szene.add(fleck);
@@ -338,20 +398,66 @@ ${HIMMEL} varying vec3 vOrt; void main() {
       const spur = new T.Mesh(spurG, new T.ShaderMaterial({
         transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { uFarbe: { value: farbe('#fff') } },
         vertexShader: 'attribute float alter; varying float vA; void main() { vA = alter; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-        fragmentShader: 'precision highp float; uniform vec3 uFarbe; varying float vA; void main() { gl_FragColor = vec4(uFarbe + .25, vA * vA * .7); }',
+        fragmentShader: 'precision highp float; uniform vec3 uFarbe; varying float vA; void main() { gl_FragColor = vec4(uFarbe * 1.05 + .05, vA * vA * .85); }',
       }));
       spur.frustumCulled = false; spur.renderOrder = 2;
       szene.add(spur);
       let spurPunkte = [];
 
       const rad = motorrad();
-      szene.add(rad.alles);
+      // Spiegelbild in der gläsernen Bahn: dasselbe Motorrad auf dem Kopf, man sieht es durch das Glas
+      const bildUnten = rad.alles.clone(), kippe = new T.Matrix4().makeScale(1, -1, 1).setPosition(0, -2 * MITTE, 0);
+      bildUnten.renderOrder = -1;
+      szene.add(rad.alles, bildUnten);
 
       const streifen = new Map(), flug = [];
-      const bahnGlas = () => glas({ bahn: true, alpha: .62, farbe: '#f2fdff', dichte: .5, beide: true });
+      const bahnGlas = () => glas({ bahn: true, alpha: .62, farbe: '#9fb4ff', dichte: .5, beide: true });
       const fest = bahnGlas(), schubGlas = glas({ leuchten: .9 });
       schubGlas.uniforms.uFarbe = U.uAkzent;
-      let fahrt = null, zelle = NaN, radFarbe = farbe('#fff'), ziel = null, blick = null, neigung = 0, schwenk = 0, tieferPunkt = 0, wackeln = 0;
+      // ---- Leuchten: Das Bild wird verkleinert, Helles weich verteilt und wieder daraufgelegt
+      const flach = new T.Scene(), auge = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), ziel4 = [];
+      const FLACH = 'varying vec2 vU; void main() { vU = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+      const pass = (uniforms, text) => new T.ShaderMaterial({ uniforms, depthTest: false, depthWrite: false, vertexShader: FLACH, fragmentShader: 'precision highp float; varying vec2 vU; ' + text });
+      const hell = pass({ uBild: { value: null }, uPixel: { value: new T.Vector3() } }, `uniform sampler2D uBild; uniform vec3 uPixel; void main() {
+        vec3 c = vec3(0.);
+        for (int i = 0; i < 4; i++) c += texture2D(uBild, vU + uPixel.xy * (vec2(float(i / 2), mod(float(i), 2.)) * 2. - 1.)).rgb * .25;
+        float h = max(c.r, max(c.g, c.b));
+        gl_FragColor = vec4(c * smoothstep(.55, 1., h), 1.); }`);
+      const weichP = pass({ uBild: { value: null }, uPixel: { value: new T.Vector3() } }, `uniform sampler2D uBild; uniform vec3 uPixel; void main() {
+        vec3 c = texture2D(uBild, vU).rgb * .227;
+        c += (texture2D(uBild, vU + uPixel.xy * 1.385).rgb + texture2D(uBild, vU - uPixel.xy * 1.385).rgb) * .316;
+        c += (texture2D(uBild, vU + uPixel.xy * 3.231).rgb + texture2D(uBild, vU - uPixel.xy * 3.231).rgb) * .0705;
+        gl_FragColor = vec4(c, 1.); }`);
+      const fertigP = pass({ uBild: { value: null }, uNah: { value: null }, uWeit: { value: null } }, `uniform sampler2D uBild, uNah, uWeit; void main() {
+        vec3 c = texture2D(uBild, vU).rgb, l = texture2D(uNah, vU).rgb * .55 + texture2D(uWeit, vU).rgb * .75;
+        c = 1. - (1. - min(c, 1.)) * (1. - min(l, 1.));
+        vec2 r = vU - .5;
+        c *= 1. - dot(r, r) * .55;
+        c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 160.;   // gegen Streifen in dunklen Verläufen
+        gl_FragColor = vec4(c, 1.); }`);
+      const tafelM = new T.Mesh(new T.PlaneGeometry(2, 2), hell);
+      tafelM.frustumCulled = false; flach.add(tafelM);
+      function legeZieleAn(b, h, proben) {
+        ziel4.splice(0).forEach((z) => z.dispose());
+        const neu = (t, o) => { const z = new T.WebGLRenderTarget(Math.max(2, Math.round(b / t)), Math.max(2, Math.round(h / t)), { minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false, ...o }); ziel4.push(z); return z; };
+        neu(1, { depthBuffer: true, samples: proben }); neu(4); neu(4); neu(12); neu(12);
+      }
+      function male(material, quelle, nach, dx = 0, dy = 0) {
+        tafelM.material = material;
+        if (quelle) { material.uniforms.uBild.value = quelle.texture; material.uniforms.uPixel.value.set(dx / quelle.width, dy / quelle.height, 0); }
+        zeichner.setRenderTarget(nach); zeichner.render(flach, auge);
+      }
+      function gibAus() {
+        const [voll, a, b, c, d] = ziel4;
+        zeichner.setRenderTarget(voll); zeichner.render(szene, kamera);
+        male(hell, voll, a, 1, 1);
+        male(weichP, a, b, 1, 0); male(weichP, b, a, 0, 1);
+        male(weichP, a, c, 3, 0); male(weichP, c, d, 0, 1); male(weichP, d, c, 1, 0); male(weichP, c, d, 0, 2);
+        fertigP.uniforms.uBild.value = voll.texture; fertigP.uniforms.uNah.value = a.texture; fertigP.uniforms.uWeit.value = d.texture;
+        male(fertigP, null, null);
+      }
+
+      let sparsam = false, fahrt = null, zelle = NaN, radFarbe = farbe('#fff'), ziel = null, blick = null, neigung = 0, schwenk = 0, tieferPunkt = 0, wackeln = 0;
 
       function leere() {
         for (const k of streifen.values()) entferne(k);
@@ -381,19 +487,20 @@ ${HIMMEL} varying vec3 vOrt; void main() {
           const dicke = weitWeg ? 2.5 + b * 4 : 1 + b * 1.7, hoch = weitWeg ? 16 + e * e * 44 : 9 + e * 17;
           S.set(dicke, hoch, dicke);
           Q.setFromAxisAngle(Y.set(0, 1, 0), a * 6);
-          ort(c * 7 + a * 7, WASSER - .5, seite * (weitWeg ? 34 + b * 48 : 13 + a * 16), O);
-          saeulen.setMatrixAt(i, M.compose(O, Q, S));
-          saeulen.setColorAt(i++, saeulenFarben[Math.floor(b * 2.999)]);
+          ort(c * 7 + a * 7, WASSER, seite * (weitWeg ? 34 + b * 48 : 13 + a * 16), O);
+          const f = saeulenFarben[Math.floor(b * 2.999)];
+          saeulen.setMatrixAt(i, M.compose(O, Q, S)); saeulen.setColorAt(i, f);
+          O.y = WASSER; S.y = -hoch;
+          gespiegelt.setMatrixAt(i, M.compose(O, Q, S)); gespiegelt.setColorAt(i++, f);
         }
-        saeulen.count = i;
-        saeulen.instanceMatrix.needsUpdate = saeulen.instanceColor.needsUpdate = true;
+        for (const k of [saeulen, gespiegelt]) { k.count = i; k.instanceMatrix.needsUpdate = k.instanceColor.needsUpdate = true; }
       }
 
       const saeulenFarben = [farbe('#fff'), farbe('#fff'), farbe('#fff')], hilf = farbe('#fff'), stand = [.5, .3];
       // Farbwelt i einstellen, anteil < 1 blendet dorthin über
       function welt(i, anteil = 1) {
         const w = FARBEN[i % FARBEN.length];
-        for (const [u, k] of [['uOben', 'oben'], ['uMitte', 'mitte'], ['uHorizont', 'horizont'], ['uUnten', 'unten'], ['uSonne', 'sonne'], ['uAkzent', 'akzent']]) U[u].value.lerp(hilf.set(w[k]), anteil);
+        for (const [u, k] of [['uOben', 'oben'], ['uMitte', 'mitte'], ['uHorizont', 'horizont'], ['uUnten', 'unten'], ['uSonne', 'sonne'], ['uAkzent', 'akzent'], ['uZweit', 'zweit']]) U[u].value.lerp(hilf.set(w[k]), anteil);
         w.saeulen.forEach((f, k) => saeulenFarben[k].lerp(hilf.set(f), anteil));
         stand[0] += (w.stand[0] - stand[0]) * anteil; stand[1] += (w.stand[1] - stand[1]) * anteil;
         if (anteil === 1) zelle = NaN;
@@ -410,6 +517,7 @@ ${HIMMEL} varying vec3 vOrt; void main() {
       function zeichne(dt, zeit, modus) {
         const m = fahrt.rad, bau = fahrt.bau, x = m.x;
         U.uZeit.value = zeit;
+        ort(x, m.y, m.z, U.uRad.value);
         // ---- Bahnen
         for (let i = fahrt.nr; i < bau.bahnen.length; i++) {
           const b = bau.bahnen[i];
@@ -438,13 +546,15 @@ ${HIMMEL} varying vec3 vOrt; void main() {
         if (tor.visible) { lage(tor.matrix, bau.ziel, bau.y + 2.2, 0); torlicht.matrix.copy(tor.matrix); tor.matrixWorldNeedsUpdate = torlicht.matrixWorldNeedsUpdate = true; }
 
         // ---- Motorrad
+        const kreis = m.boden && fahrt.bahnen[m.bahn].punkte.length > 80 && fahrt.stelle(fahrt.bahnen[m.bahn], m.s).looping;
         const kurve = (richtung(x + 3) - richtung(x - 3)) / 6;
         neigung += (klemme(kurve * m.v * 2.6, -.5, .5) * (m.boden ? 1 : 0) - neigung) * Math.min(1, dt * 5);
         rad.alles.visible = !fahrt.tot || fahrt.tot === 'tiefe';
         lage(rad.alles.matrix, x, m.y, m.z, m.w, neigung);
         rad.alles.matrixWorldNeedsUpdate = true;
+        bildUnten.visible = !sparsam && rad.alles.visible && m.boden && !kreis;
+        bildUnten.matrix.multiplyMatrices(rad.alles.matrix, kippe); bildUnten.matrixWorldNeedsUpdate = true;
         for (const r of rad.raeder) r.rotation.z -= Math.max(m.v, 6 * !m.boden) * dt / .37;
-        const kreis = m.boden && fahrt.bahnen[m.bahn].punkte.length > 80 && fahrt.stelle(fahrt.bahnen[m.bahn], m.s).looping;
         const u = fahrt.unter(x, m.y + .5);
         fleck.visible = !!u && !kreis && rad.alles.visible;
         if (u) { const ab = Math.max(0, m.y - u.y - MITTE); S.setScalar(1 + ab * .05); lage(fleck.matrix, x, u.y + .05, u.z, u.h, 0, S); fleck.matrixWorldNeedsUpdate = true; fleck.material.uniforms.uKraft.value = 1 / (1 + ab * .06); }
@@ -472,7 +582,7 @@ ${HIMMEL} varying vec3 vOrt; void main() {
         // ---- Kamera: schräg hinter dem Motorrad, etwas rechts und darüber
         const hoch = kamera.aspect < 1, w = richtung(x + 4), schau = modus === 'menue';
         schwenk += ((schau ? 1 : 0) - schwenk) * Math.min(1, dt * 2.2);
-        const zurueck = (hoch ? 8 : 6.4) - schwenk * (hoch ? 1.6 : 2) + (m.boden ? 0 : 1.2) + (kreis ? 5 : 0), seite = (hoch ? 2.7 : 4) + (kreis ? 2.5 : 0) + schwenk * .6, ueber = (hoch ? 3.3 : 2.7) - schwenk * 1.3;
+        const zurueck = (hoch ? 6.9 : 5.9) - schwenk * (hoch ? 1.6 : 2) + (m.boden ? 0 : 1.2) + (kreis ? 5 : 0), seite = (hoch ? 2.7 : 4) + (kreis ? 2.5 : 0) + schwenk * .6, ueber = (hoch ? 2.9 : 2.5) - schwenk * 1.3;
         const boden = u ? u.y + MITTE : m.y, hoehe = kreis ? fahrt.bahnen[m.bahn].punkte[0].y + MITTE + (m.y - fahrt.bahnen[m.bahn].punkte[0].y) * .45 : m.boden ? m.y : m.y * .75 + Math.max(boden, m.y - 8) * .25;
         X.set(Math.cos(w), 0, Math.sin(w)); Z.set(-X.z, 0, X.x);
         ort(x, 0, m.z * .5, O);
@@ -496,19 +606,20 @@ ${HIMMEL} varying vec3 vOrt; void main() {
         // Die Sonne steht immer vorn, sonst wäre das Glas in Kurven stumpf
         const a = w * .5 + stand[0], h = Math.asin(klemme(stand[1], .05, .9));
         U.uRichtung.value.set(Math.cos(a) * Math.cos(h), Math.sin(h), Math.sin(a) * Math.cos(h));
-        zeichner.render(szene, kamera);
+        gibAus();
       }
 
       return {
         zeichne, welt, leere, zahlen: () => zeichner.info.render,
         neu(f) { leere(); fahrt = f; },
         faerbe(r) { rad.faerbe(r); radFarbe = farbe(r.farbe); fleck.material.uniforms.uFarbe.value.copy(radFarbe); spur.material.uniforms.uFarbe.value.copy(radFarbe); },
-        groesse(b, h, dichte) { zeichner.setPixelRatio(dichte); zeichner.setSize(b, h, false); kamera.aspect = b / h; kamera.updateProjectionMatrix(); },
+        // sparsam: ohne Spiegelbilder, für langsame Geräte
+        groesse(b, h, dichte, spar) { sparsam = spar; gespiegelt.visible = !spar; zeichner.setPixelRatio(dichte); zeichner.setSize(b, h, false); legeZieleAn(Math.round(b * dichte), Math.round(h * dichte), dichte > 1.5 ? 2 : 4); kamera.aspect = b / h; kamera.updateProjectionMatrix(); },
         ereignis(e) {
           const m = fahrt.rad;
           if (e.art === 'sturz' && e.grund !== 'tiefe') { splitter(m.x, m.y + .2, m.z, 70, { breit: 1.6, schnell: 7, vx: m.boden ? m.v * .5 : m.vx * .5, f: '#' + radFarbe.getHexString(), gross: .42 }); splitter(m.x, m.y, m.z, 30, { breit: 1.4, vx: 5, gross: .3 }); wackeln = 1; }
-          if (e.art === 'scheibe') splitter(e.e.x, e.e.y, 0, 60, { breit: 2.6, schnell: 5, vx: 14, gross: .5 });
-          if (e.art === 'bruch') { const p = e.bahn.punkte, q = p[p.length >> 1]; splitter(q.x, q.y + e.bahn.dy, 0, 26, { breit: 3, schnell: 2.5, vy: -2, gross: .75, f: '#e6fbff' }); }
+          if (e.art === 'scheibe') splitter(e.e.x, e.e.y, 0, 60, { breit: 2.6, schnell: 5, vx: 14, gross: .5, f: '#9fdcff' });
+          if (e.art === 'bruch') { const p = e.bahn.punkte, q = p[p.length >> 1]; splitter(q.x, q.y + e.bahn.dy, 0, 26, { breit: 3, schnell: 2.5, vy: -2, gross: .75, f: '#8fb8ff' }); }
           if (e.art === 'stein') splitter(e.e.x, e.e.y, 0, 7, { breit: .3, schnell: 4, vx: m.boden ? m.v : m.vx, gross: .16, f: '#ffe14d' });
           if (e.art === 'landung' && e.luft > .5) wackeln = Math.min(.5, e.luft * .3);
           if (e.art === 'ziel') for (const s of [-3, 0, 3]) splitter(m.x + 1, m.y + 2.5, s, 40, { breit: 3, schnell: 8, vx: 8, f: s ? '#ffffff' : '#ffe14d' });

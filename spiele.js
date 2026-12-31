@@ -62,10 +62,10 @@ const SPIELE = [
   {
     id: 'rider-3d',
     name: 'Rider 3D',
-    text: 'Fahr mit einem Motorrad aus Glas über gläserne Strecken, dreh Saltos und spring durch Scheiben. 40 Level und ein Endlosmodus.',
+    text: 'Fahr mit einem Motorrad aus geschliffenem Glas durch die Neonnacht, dreh Saltos und spring durch Scheiben. 40 Level und ein Endlosmodus.',
     adresse: 'rider-3d/',
     bild: 'bilder/rider-3d.jpg',
-    bildtext: 'Motorrad aus Glas von schräg hinten auf einer gläsernen Strecke über dem Meer, daneben Kristallsäulen',
+    bildtext: 'Kantiges Motorrad aus leuchtendem Glas von schräg hinten auf einer Neonstrecke, daneben Kristallsäulen in der Nacht',
     kategorien: ['Motorrad', 'Geschicklichkeit', '3D'],
     suchworte: 'rider3d bike moped stunts salto flip looping rampe glas glass kristall arcade endlos ein finger handy neon stunt',
   },
