@@ -10,7 +10,8 @@
   const KRAFT = 24, TEMPO = 21, SCHWERE = 15, ROLLEN = 7;
   const DREHEN = 8.2, WARTEN = 0.12;     // Drehung in der Luft, beginnt kurz nach dem Absprung
   const STURZ = 1.25, PERFEKT = 0.2;     // Winkel zur Bahn bei der Landung
-  const HALTEN = 7;                      // so stark klebt das Motorrad auf Kuppen
+  const HALTEN = 0;                        // so stark klebt das Motorrad auf Kuppen, 0 = nur sein Gewicht
+  const HINTEN = .74, VORN = .76, RADIUS = .37, NICKEN = 13;   // Achsen vor und hinter der Mitte, Reifen, wie schnell das andere Rad nachkippt
   const BRUCH = 0.5;                     // Sekunden, bis Bruchglas nach der ersten Berührung zerspringt
   const BREMSE = 45;                     // so stark hält eine Fähre das Motorrad, wenn man kein Gas gibt
   const FEDER = 13.5;                    // so schnell wirft ein Trampolin nach oben
@@ -18,6 +19,12 @@
 
   const klemme = (v, a, b) => Math.min(b, Math.max(a, v));
   const rund = (a) => a - TAU * Math.round(a / TAU);
+  // Steht das Motorrad um nick schräg zur Bahn, trägt nur ein Rad: Hinterrad bei nick > 0, sonst Vorderrad.
+  // Lage der Mitte gegenüber dem Punkt, an dem sie mit beiden Rädern am Boden wäre: längs und über der Bahn
+  function stuetze(nick) {
+    const c = Math.cos(nick), n = Math.sin(nick), a = nick > 0 ? HINTEN : -VORN, h = MITTE - RADIUS;
+    return { l: a * c - h * n - a, h: RADIUS + a * n + h * c };
+  }
   function wuerfel(saat) {
     let a = saat >>> 0;
     return () => {
@@ -322,7 +329,7 @@
       this.r = wuerfel(modus.saat || 1);
       this.zuletzt = [];
       Object.assign(this, { zeit: 0, punkte: 0, steine: 0, salti: 0, serie: 1, tot: '', gewonnen: false, ereignisse: [], nr: 0 });
-      this.rad = { boden: true, bahn: 0, s: 12, v: modus.v || 0, x: 0, y: 0, z: 0, w: 0, vx: 0, vy: 0, dreh: 0, gedreht: 0, luft: 0 };
+      this.rad = { boden: true, bahn: 0, s: 12, v: modus.v || 0, x: 0, y: 0, z: 0, w: 0, vx: 0, vy: 0, dreh: 0, gedreht: 0, luft: 0, nick: 0, nv: 0, h: 0, druck: 0, dv: 0 };
       this.baueWeiter();
       this.setzeAufBahn();
     }
@@ -378,7 +385,8 @@
     }
     setzeAufBahn() {
       const m = this.rad, q = this.stelle(this.bahnen[m.bahn], m.s);
-      m.x = q.x - Math.sin(q.h) * MITTE; m.y = q.y + Math.cos(q.h) * MITTE; m.z = q.z; m.w = q.h;
+      const t = stuetze(m.nick), c = Math.cos(q.h), n = Math.sin(q.h);
+      m.x = q.x + c * t.l - n * t.h; m.y = q.y + n * t.l + c * t.h; m.z = q.z; m.h = q.h; m.w = q.h + m.nick;
       return q;
     }
     // Höhe der Bahn unter x, sonst null. Für Schatten und Kamera
@@ -430,6 +438,9 @@
           if (m.boden && m.bahn === i) this.hebeAb();
         }
       }
+      // Federung, nur fürs Auge: taucht bei der Landung ein, in der Luft hängen die Räder etwas durch
+      m.dv += (((m.boden ? 0 : -.05) - m.druck) * 260 - m.dv * 17) * DT;
+      m.druck = klemme(m.druck + m.dv * DT, -.06, .17);
       if (m.boden) this.fahre(gas); else this.fliege(gas);
       this.sammle();
       if (!this.gewonnen && this.bau.ziel !== undefined && m.boden && m.x > this.bau.ziel && !this.tot) { this.gewonnen = true; this.melde('ziel'); }
@@ -443,6 +454,7 @@
       if (gas) { if (m.v < TEMPO) m.v += KRAFT * (1 - (m.v / TEMPO) ** 3) * DT; else m.v -= 3 * DT; } else m.v -= Math.min(m.v, (q.looping ? 1.5 : b.art === 'faehre' || b.art === 'rad' ? BREMSE : ROLLEN) * DT);
       m.v = Math.max(0, m.v - SCHWERE * Math.sin(q.h) * DT * (q.looping ? .55 : .8));
       m.s += m.v * DT;
+      this.nicke(gas);
       if (b.beruehrt < 0) this.beruehre(b);
       while (m.s >= b.laenge) {
         const n = B[m.bahn + 1], p = b.punkte[b.punkte.length - 1], e = this.lege(b, p.x, p.y), a = n && this.lege(n, n.punkte[0].x, n.punkte[0].y);
@@ -457,12 +469,25 @@
       if (j.looping) { if (!gas && Math.cos(j.h) < .2 && m.v < 3.5) this.hebeAb(); }
       else if (m.v * m.v * j.k + SCHWERE * Math.cos(j.h) < -HALTEN) this.hebeAb();
     }
+    // Ein Rad in der Luft: Das Gewicht zieht es herunter, Gas hält das Vorderrad länger oben. Beim Aufsetzen federt es kurz nach
+    nicke(gas) {
+      const m = this.rad;
+      if (!m.nick && !m.nv) return;
+      const oben = m.nick > 0 || (m.nick === 0 && m.nv > 0) ? 1 : -1, zug = oben > 0 && gas ? 6 * (1 - Math.min(1, m.v / TEMPO)) + 3 : 0;
+      m.nv += (zug - oben * NICKEN * Math.cos(m.nick)) * DT;
+      m.nick = klemme(m.nick + m.nv * DT, -STURZ, STURZ);
+      if (m.nick * oben <= 0) {
+        const auf = Math.abs(m.nv);
+        m.nick = 0; m.dv += auf * .25;
+        m.nv = auf > 1.2 ? oben * auf * .28 : 0;
+      }
+    }
     hebeAb() {
       const m = this.rad, b = this.bahnen[m.bahn];
       // Den Schwung einer beweglichen Bahn nimmt das Motorrad mit
       const sanft = b.art === 'rad' || b.art === 'faehre';     // sonst flöge man über den nächsten Abschnitt hinweg
       const vx = sanft ? Math.min(3, b.vx) : b.vx, vy = sanft ? 0 : Math.max(0, b.vy + b.vw * (m.x - b.px - b.dx));
-      Object.assign(m, { boden: false, vx: m.v * Math.cos(m.w) + vx, vy: m.v * Math.sin(m.w) + vy, dreh: 0, gedreht: 0, luft: 0, w: rund(m.w) });
+      Object.assign(m, { boden: false, vx: m.v * Math.cos(m.h) + vx, vy: m.v * Math.sin(m.h) + vy, dreh: klemme(m.nv, -2, 2), gedreht: m.nick, luft: 0, w: rund(m.w), nick: 0, nv: 0 });
     }
 
     fliege(gas) {
@@ -488,7 +513,8 @@
           if (Math.abs(a.x - x) > 2.5 || c.x <= a.x || (c.looping && Math.cos(c.h) < .3)) continue;
           const l = Math.hypot(c.x - a.x, c.y - a.y), ex = (c.x - a.x) / l, ey = (c.y - a.y) / l;
           const rx = x - a.x, ry = y - a.y, t = rx * ex + ry * ey, n = ry * ex - rx * ey;
-          if (t < -.05 || t > l + .05 || n >= MITTE || n < -.9 || vy * ex - vx * ey >= 0) continue;
+          const schief = rund(m.w - a.h - b.dreh), hoch = Math.abs(schief) > STURZ ? MITTE : stuetze(schief).h;   // ein Rad hängt tiefer
+          if (t < -.05 || t > l + .05 || n >= hoch || n < -.9 || vy * ex - vx * ey >= (m.luft < .12 ? -.8 : 0)) continue;   // gleich nach dem Abheben zählt Streifen nicht
           return n < .05 ? this.stuerze('kante') : this.lande(i, a.s + klemme(t, 0, l), a.h + b.dreh);
         }
       }
@@ -498,19 +524,22 @@
       const m = this.rad, schief = rund(m.w - h);
       if (Math.abs(schief) > STURZ) return this.stuerze('dach');
       const n = Math.floor((m.gedreht + 1) / TAU), perfekt = Math.abs(schief) < PERFEKT && m.luft > .45;
-      Object.assign(m, { boden: true, bahn: i, s, v: Math.max(0, m.vx * Math.cos(h) + m.vy * Math.sin(h)) + (perfekt ? 2 : 0) });
+      const vor = m.vx * Math.cos(h) + m.vy * Math.sin(h), auf = m.vx * Math.sin(h) - m.vy * Math.cos(h);
+      m.dv += klemme(auf, 0, 14) * .3;
+      Object.assign(m, { nick: schief, nv: klemme(m.dreh, -8, 8) * .3 - Math.sign(schief) * Math.min(1.5, auf * .1) });
+      Object.assign(m, { boden: true, bahn: i, s: Math.max(0, s - stuetze(schief).l), v: Math.max(0, vor) + (perfekt ? 2 : 0) });
       this.salti += n;
       let plus = n ? n * (n + 1) / 2 * 10 : 0;
       if (perfekt) plus += 5;
       if (n || perfekt) { this.serie = Math.min(8, this.serie + 1); plus *= this.serie - 1; } else if (m.luft > .45) this.serie = 1;
       this.punkte += plus;
-      this.melde('landung', { salti: n, perfekt, plus, luft: m.luft, serie: this.serie });
+      this.melde('landung', { salti: n, perfekt, plus, luft: m.luft, serie: this.serie, auf });
       this.setzeAufBahn();
       const b = this.bahnen[i];
       if (b.art === 'feder') {
         // Wirft immer gleich hoch und genau bis zur nächsten Landung
         this.beruehre(b);
-        Object.assign(m, { boden: false, vx: (b.nach - m.x) / b.zeit, vy: FEDER, dreh: 0, gedreht: 0, luft: 0, w: 0 });
+        Object.assign(m, { boden: false, vx: (b.nach - m.x) / b.zeit, vy: FEDER, dreh: -schief * 9, gedreht: schief, luft: 0, nick: 0, nv: 0 });      // richtet das Motorrad dabei auf
         this.melde('feder');
       }
     }
