@@ -1,0 +1,391 @@
+// Fahrphysik, Strecken und Punkte von Rider 3D, ohne Darstellung.
+// Läuft im Browser (globalThis.Rider3D) und in Node (test/rider-3d.test.js).
+// Gefahren wird in einer Ebene: x = Weg nach vorn, y = Höhe. Die Kurven der Strecke entstehen erst beim
+// Zeichnen (weg in welt.js), z ist nur der seitliche Versatz im Looping.
+// Alles steckt in einer Funktion: Safari 16 findet Variablen in einem bloßen Block { } manchmal nicht.
+(() => {
+  'use strict';
+  const TAU = Math.PI * 2, DT = 1 / 120;
+  const MITTE = 0.62;       // Mittelpunkt des Motorrads über der Fahrbahn
+  const KRAFT = 24, TEMPO = 21, SCHWERE = 15, ROLLEN = 7;
+  const DREHEN = 8.2, WARTEN = 0.12;     // Drehung in der Luft, beginnt kurz nach dem Absprung
+  const STURZ = 1.25, PERFEKT = 0.2;     // Winkel zur Bahn bei der Landung
+  const HALTEN = 7;                      // so stark klebt das Motorrad auf Kuppen
+  const BRUCH = 0.5;                     // Sekunden, bis Bruchglas nach der ersten Berührung zerspringt
+  const VORLAUF = 170;                   // so weit vor dem Motorrad wird im Endlosmodus gebaut
+
+  const klemme = (v, a, b) => Math.min(b, Math.max(a, v));
+  const rund = (a) => a - TAU * Math.round(a / TAU);
+  function wuerfel(saat) {
+    let a = saat >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // ------------------------------------------------------------ Streckenbau
+
+  class Bau {
+    constructor() {
+      Object.assign(this, { x: 0, y: 0, z: 0, bahnen: [], steine: [], scheiben: [], sperren: [], offen: null });
+    }
+    kurve(n, f, looping = false) {
+      this.offen ||= { punkte: [{ x: this.x, y: this.y, z: 0 }] };
+      const { x, y } = this;
+      for (let i = 1; i <= n; i++) {
+        const [dx, dy, z = 0] = f(i / n);
+        this.offen.punkte.push({ x: x + dx, y: y + dy, z, looping });
+      }
+      const e = this.offen.punkte[this.offen.punkte.length - 1];
+      this.x = e.x; this.y = e.y;
+      return this;
+    }
+    gerade(l) { return this.kurve(Math.ceil(l), (t) => [l * t, 0]); }
+    // weicher Übergang auf eine andere Höhe
+    steigung(l, h) { return this.kurve(Math.ceil(l * 1.4), (t) => [l * t, h * (1 - Math.cos(Math.PI * t)) / 2]); }
+    huegel(l, h) { return this.kurve(Math.ceil(l * 1.6), (t) => [l * t, h * (1 - Math.cos(TAU * t)) / 2]); }
+    rampe(l, h) { return this.kurve(Math.ceil(l * 1.8), (t) => [l * t, h * t * t]); }
+    auslauf(l, h) { return this.kurve(Math.ceil(l * 1.5), (t) => [l * t, h * ((1 - t) ** 2 - 1)]); }
+    // Kreisbogen nach oben bis zur Neigung a
+    kehle(r, a) { return this.kurve(Math.ceil(r * a * 2), (t) => [r * Math.sin(a * t), r * (1 - Math.cos(a * t))]); }
+    // Rein und raus liegen nebeneinander, deshalb wandert die Bahn zur Seite
+    looping(r) {
+      const b = -1.9;                                 // Ausfahrt links, dort steht die Kamera nicht im Weg
+      this.kurve(14, (t) => [12 * t, 0, -b * (1 - Math.cos(Math.PI * t)) / 2]);
+      this.kurve(56, (t) => [r * Math.sin(TAU * t), r * (1 - Math.cos(TAU * t)), -b * Math.cos(Math.PI * t)], true);
+      return this.kurve(14, (t) => [12 * t, 0, b * (1 + Math.cos(Math.PI * t)) / 2]);
+    }
+    fertig(mehr = {}) {
+      const b = this.offen, p = b.punkte;
+      let s = 0, h = 0;
+      p.forEach((q, i) => { if (i) s += Math.hypot(q.x - p[i - 1].x, q.y - p[i - 1].y); q.s = s; });
+      p.forEach((q, i) => {
+        const a = p[Math.max(0, i - 1)], c = p[Math.min(p.length - 1, i + 1)];
+        h += rund(Math.atan2(c.y - a.y, c.x - a.x) - h);
+        q.h = h;
+      });
+      p.forEach((q, i) => {
+        const a = p[Math.max(0, i - 1)], c = p[Math.min(p.length - 1, i + 1)];
+        q.k = (c.h - a.h) / (c.s - a.s);
+      });
+      Object.assign(b, { laenge: s, x0: p[0].x, x1: p[p.length - 1].x, dy: 0, beruehrt: -1, weg: false }, mehr);
+      b.bis = Math.max(...p.map((q) => q.x));
+      this.bahnen.push(b);
+      this.offen = null;
+      return this;
+    }
+    luecke(dx, dy) { this.x += dx; this.y += dy; return this; }
+    reihe(dx, n) { for (let i = 0; i < n; i++) this.steine.push({ x: this.x + dx + i * 2.2, y: this.y + 0.9 }); return this; }
+    // Punkt der Flugbahn, dx hinter der Kante
+    flug(dx, neigung, v) { return this.y + MITTE + neigung * dx - SCHWERE * dx * dx * (1 + neigung ** 2) / (2 * v * v); }
+    bogen(neigung, v, von, bis, n) {
+      for (let i = 0; i < n; i++) { const dx = von + (bis - von) * i / Math.max(1, n - 1); this.steine.push({ x: this.x + dx, y: this.flug(dx, neigung, v) }); }
+      return this;
+    }
+    scheibe(dx, neigung, v) { this.scheiben.push({ x: this.x + dx, y: this.flug(dx, neigung, v) }); return this; }
+  }
+  // Wie weit man mit Tempo v springt, wenn die Landung um tief tiefer liegt
+  const weite = (v, neigung, tief) => {
+    const a = Math.atan(neigung), vy = v * Math.sin(a);
+    return v * Math.cos(a) * (vy + Math.sqrt(vy * vy + 2 * SCHWERE * tief)) / SCHWERE;
+  };
+
+  // Alle Abschnitte beginnen und enden mit gerader Bahn, deshalb passt jeder hinter jeden.
+  // d = Schwierigkeit 0..1, r = Zufall. ab = ab welcher Schwierigkeit er vorkommt.
+  const TEILE = {
+    huegel: { ab: 0, f(p, d, r) {
+      p.gerade(6);
+      for (let i = 0; i < 2 + Math.round(r() + d); i++) { if (r() < .6) p.reihe(3, 2); p.huegel(24 + r() * 8, 1.6 + r() * (1 + d)); }
+      p.gerade(8).fertig();
+    } },
+    luecke: { ab: 0, f(p, d, r) {
+      const w = weite(TEMPO * .92, .5, 1.5);
+      p.gerade(16).rampe(8, 2).fertig().bogen(.5, 20, 5, 15, 3);
+      if (r() < .5) p.scheibe(w * .5, .5, 19.5);
+      p.luecke(w * (.45 + .3 * d + r() * .08), -1.5).auslauf(12, 1.2).gerade(20 - d * 5).fertig();
+    } },
+    tiefsprung: { ab: .06, f(p, d, r) {
+      const t = 6 + r() * 3, w = weite(TEMPO * .9, .6, t);
+      p.gerade(16).rampe(10, 3).fertig().bogen(.6, 20, 8, w * .75, 4).scheibe(w * .42, .6, 19.5);
+      p.luecke(w * (.5 + .2 * d), -t).auslauf(18, 3).gerade(22).fertig();
+    } },
+    looping: { ab: .04, f(p, d, r) {
+      const R = 5.2 + r() * 1.6;
+      p.gerade(10).fertig().gerade(8).fertig({ schub: 23 });
+      p.steine.push({ x: p.x + 12, y: p.y + 2 * R - 1 }, { x: p.x + 12 + R - .9, y: p.y + R }, { x: p.x + 12 - R + .9, y: p.y + R });
+      p.looping(R);
+      if (d > .45 && r() < .6) p.looping(R - .6);
+      p.gerade(8).fertig();
+    } },
+    stufen: { ab: .1, f(p, d, r) {
+      p.gerade(18).fertig();
+      for (let i = 0; i < 3 + Math.round(d * 2 + r()); i++) p.luecke(4 + d * 2.5 + r(), -1.1 - r() * .5).reihe(2, 2).gerade(10 - d * 3).fertig();
+      p.luecke(5, -1.2).gerade(18).fertig();
+    } },
+    bruchglas: { ab: .14, f(p, d, r) {
+      p.gerade(14).fertig();
+      for (let i = 0; i < 6 + Math.round(d * 6); i++) { if (i % 3 === 1) p.reihe(1.5, 1); p.gerade(3.6).fertig({ bruch: true }).luecke(.12, 0); }
+      if (r() < d) { p.luecke(3 + r() * 2, -.8); for (let i = 0; i < 4; i++) p.gerade(3.6).fertig({ bruch: true }).luecke(.12, 0); }
+      p.gerade(14).fertig();
+    } },
+    turbo: { ab: .2, f(p, d, r) {
+      const w = weite(26, .48, 4);
+      p.gerade(12).fertig().gerade(9).rampe(9, 2.16).fertig({ schub: 27 });
+      for (const u of [.25, .45, .65]) p.scheibe(w * u, .48, 26.3);
+      p.bogen(.48, 26, 6, w * .75, 5).luecke(w * (.62 + .14 * d), -4).auslauf(20, 2.5).gerade(24).fertig();
+    } },
+    sperre: { ab: .24, f(p, d, r) {
+      // Rote Scheiben fahren auf und ab: Gas weg, warten, durch
+      p.gerade(24);
+      const n = 1 + (d > .5 && r() < .7 ? 1 : 0);
+      for (let i = 0; i < n; i++) { p.sperren.push({ x: p.x + 2, y: p.y + 3.4, hub: 2.7, w: 2.3 + d * .7, ph: r() * TAU, r: 1.15 }); p.reihe(6, 2).gerade(26); }
+      p.fertig();
+    } },
+    insel: { ab: .3, f(p, d, r) {
+      // Kurze Insel nach dem Sprung, dort wieder Schwung holen
+      const w = weite(TEMPO * .85, .5, 2);
+      p.gerade(16).rampe(8, 2).fertig().bogen(.5, 18, 5, 14, 3).luecke(w * .55, -2);
+      const l = 17 - d * 4;
+      p.gerade(l).rampe(6, 1.5).fertig({ insel: true });
+      p.bogen(.5, 17, 4, 11, 2).luecke(9 + r() * 2 + d * 2, -2.5).auslauf(12, 1).gerade(20).fertig();
+    } },
+    aufzug: { ab: .34, f(p, d, r) {
+      const w = weite(TEMPO * .92, .5, 3.5), hub = 1 + d * 1.1;
+      p.gerade(16).rampe(8, 2).fertig().bogen(.5, 20, 5, 13, 2);
+      p.luecke(w * .5, -3.2).reihe(4, 3).gerade(26 - d * 5).fertig({ hub, ph: r() * TAU });
+      p.luecke(6, -2 - hub).auslauf(12, 1).gerade(18).fertig();
+    } },
+    steil: { ab: .2, f(p, d, r) {
+      // Fast senkrecht in die Luft: Ohne Salto landet man auf dem Dach
+      const n = Math.tan(1.32);
+      p.gerade(22).kehle(7 + r() * 2, 1.32).fertig();
+      p.bogen(n, 17.5, 1.5, 6, 3).luecke(3.5, -3.5 - r() * 2).gerade(34 - d * 8).fertig();
+    } },
+    deckel: { ab: .28, f(p, d, r) {
+      // Über dem Sprung hängt eine Walze: Wer zu schnell ist, fliegt hinein
+      const w = weite(11, .5, 2.5);
+      p.gerade(32).rampe(8, 2).fertig();
+      p.sperren.push({ x: p.x + 8, y: p.flug(8, .5, 21) + .7 - d * .3, hub: 0, w: 0, ph: 0, r: 1.15 });
+      p.bogen(.5, 13.5, 4, 10, 2).luecke(w * (.75 + r() * .1), -2.5).gerade(30).fertig();
+    } },
+    tal: { ab: .16, f(p, d, r) {
+      const h = 6 + r() * 3, w = weite(TEMPO, .55, 3);
+      p.gerade(8).steigung(h * 3.2, -h).gerade(3).rampe(11, 3.02).fertig().bogen(.55, 22, 6, 18, 4).scheibe(w * .5, .55, 22);
+      p.luecke(w * (.45 + .2 * d), -3).auslauf(16, 2).gerade(20).fertig();
+    } },
+  };
+  const KNIFFLIG = ['steil', 'deckel', 'sperre'];
+  // Nach Abstiegen wieder hinauf, damit die Strecke auf ungefähr einer Höhe bleibt
+  function gleicheHoeheAus(p) {
+    while (p.y < -4) { const h = Math.min(7, -p.y); p.gerade(3).steigung(h * 4.4, h).gerade(3).fertig(); }
+  }
+  function haengeAn(p, name, d, r) { gleicheHoeheAus(p); TEILE[name].f(p, d, r); }
+  function waehle(d, r, zuletzt) {
+    const da = Object.keys(TEILE).filter((n) => TEILE[n].ab <= d && !zuletzt.includes(n));
+    // Neuere Abschnitte kommen häufiger
+    const g = da.map((n) => .5 + TEILE[n].ab * 2);
+    let u = r() * g.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < da.length; i++) if ((u -= g[i]) <= 0) return da[i];
+    return da[0];
+  }
+
+  // ------------------------------------------------------------ Level
+
+  const WELTEN = ['Morgenlicht', 'Lagune', 'Abendglut', 'Polarnacht'];
+  const LEVEL = Array.from({ length: 40 }, (_, i) => ({ welt: Math.floor(i / 10), d: .04 + .92 * (i / 39) ** .85, saat: 7000 + i * 31, teile: 5 + Math.floor(i / 8) }));
+
+  function baue(modus) {
+    const p = new Bau();
+    p.x = -14;
+    p.gerade(30).fertig();
+    if (modus.teil) { haengeAn(p, modus.teil, modus.d, wuerfel(modus.saat)); p.gerade(30).fertig(); p.ziel = p.x - 18; }
+    if (modus.level !== undefined) {
+      const l = LEVEL[modus.level], r = wuerfel(l.saat), zuletzt = [];
+      for (let i = 0; i < l.teile; i++) {
+        let n = waehle(l.d, r, zuletzt.slice(-2));
+        // Ab Level 8 verlangt jedes Level mehr als am Boden Gas zu geben
+        if (modus.level > 6 && i === l.teile - 2 && !zuletzt.some((t) => KNIFFLIG.includes(t))) n = KNIFFLIG[modus.level % 2];
+        zuletzt.push(n);
+        haengeAn(p, n, l.d, r);
+      }
+      gleicheHoeheAus(p);
+      p.gerade(46).fertig();
+      p.ziel = p.x - 28;
+    }
+    return p;
+  }
+
+  // ------------------------------------------------------------ Fahrt
+
+  class Fahrt {
+    // modus: { level } | { endlos: true, saat } | { schau: true } | { teil, d, saat }
+    constructor(modus) {
+      this.modus = modus;
+      this.bau = baue(modus);
+      this.r = wuerfel(modus.saat || 1);
+      this.zuletzt = [];
+      Object.assign(this, { zeit: 0, punkte: 0, steine: 0, salti: 0, serie: 1, tot: '', gewonnen: false, ereignisse: [], nr: 0 });
+      this.rad = { boden: true, bahn: 0, s: 12, v: modus.v || 0, x: 0, y: 0, z: 0, w: 0, vx: 0, vy: 0, dreh: 0, gedreht: 0, luft: 0 };
+      this.baueWeiter();
+      this.setzeAufBahn();
+    }
+    get bahnen() { return this.bau.bahnen; }
+    melde(art, mehr) { this.ereignisse.push({ art, ...mehr }); }
+
+    baueWeiter() {
+      const { endlos, schau } = this.modus;
+      if (!endlos && !schau) return;
+      while (this.bau.x < this.rad.x + VORLAUF) {
+        if (schau) { this.bau.gerade(10).huegel(34, 1.3).gerade(6).fertig(); continue; }
+        const d = klemme(this.rad.x / 3200, .04, 1), n = waehle(Math.max(d, .07), this.r, this.zuletzt.slice(-2));
+        this.zuletzt.push(n);
+        haengeAn(this.bau, n, d, this.r);
+      }
+    }
+    // Stelle s auf Bahn b
+    stelle(b, s) {
+      const p = b.punkte;
+      let u = 0, o = p.length - 1;
+      while (o - u > 1) { const m = (u + o) >> 1; if (p[m].s <= s) u = m; else o = m; }
+      const a = p[u], c = p[o], t = klemme((s - a.s) / (c.s - a.s), 0, 1);
+      return { x: a.x + (c.x - a.x) * t, y: a.y + (c.y - a.y) * t + b.dy, z: a.z + (c.z - a.z) * t, h: a.h + (c.h - a.h) * t, k: a.k + (c.k - a.k) * t, looping: c.looping };
+    }
+    setzeAufBahn() {
+      const m = this.rad, q = this.stelle(this.bahnen[m.bahn], m.s);
+      m.x = q.x - Math.sin(q.h) * MITTE; m.y = q.y + Math.cos(q.h) * MITTE; m.z = q.z; m.w = q.h;
+      return q;
+    }
+    // Höhe der Bahn unter x, sonst null. Für Schatten und Kamera
+    unter(x, y) {
+      let da = null;
+      for (let i = this.nr; i < this.bahnen.length && this.bahnen[i].x0 <= x; i++) {
+        const b = this.bahnen[i];
+        if (b.weg || b.bis < x) continue;
+        const p = b.punkte;
+        for (let k = 1; k < p.length; k++) {
+          if (p[k - 1].x > x || p[k].x < x || p[k].x <= p[k - 1].x || (p[k].looping && Math.cos(p[k].h) < .3)) continue;
+          const h = p[k - 1].y + (p[k].y - p[k - 1].y) * (x - p[k - 1].x) / (p[k].x - p[k - 1].x) + b.dy;
+          if (h <= y && (!da || h > da.y)) da = { y: h, h: p[k].h, z: p[k].z };
+        }
+      }
+      return da;
+    }
+    hoehe(s) { return s.y + s.hub * Math.sin(this.zeit * s.w + s.ph); }
+
+    schritt(gas) {
+      if (this.tot) return;
+      const m = this.rad, B = this.bahnen;
+      this.zeit += DT;
+      while (this.nr < m.bahn && B[this.nr].bis < m.x - 60) this.nr++;
+      if (this.modus.endlos || this.modus.schau) this.baueWeiter();
+      for (let i = this.nr; i < B.length && B[i].x0 < m.x + 200; i++) {
+        const b = B[i];
+        // Aufzüge hängen am Motorrad, nicht an der Uhr: Bei der Ankunft stehen sie immer gleich
+        if (b.hub && b.beruehrt < 0) b.dy = b.hub * Math.sin((m.x - b.x0) / 15 + b.ph);
+        if (b.bruch && !b.weg && b.beruehrt >= 0 && this.zeit - b.beruehrt > BRUCH) {
+          b.weg = true;
+          this.melde('bruch', { bahn: b });
+          if (m.boden && m.bahn === i) this.hebeAb();
+        }
+      }
+      if (m.boden) this.fahre(gas); else this.fliege(gas);
+      this.sammle();
+      if (!this.gewonnen && this.bau.ziel !== undefined && m.boden && m.x > this.bau.ziel && !this.tot) { this.gewonnen = true; this.melde('ziel'); }
+    }
+
+    fahre(gas) {
+      const m = this.rad, B = this.bahnen;
+      let b = B[m.bahn];
+      const q = this.stelle(b, m.s);
+      if (b.schub) m.v += (b.schub - m.v) * Math.min(1, 5 * DT);
+      if (gas) { if (m.v < TEMPO) m.v += KRAFT * (1 - (m.v / TEMPO) ** 3) * DT; else m.v -= 3 * DT; } else m.v -= Math.min(m.v, (q.looping ? 1.5 : ROLLEN) * DT);
+      m.v = Math.max(0, m.v - SCHWERE * Math.sin(q.h) * DT * (q.looping ? .55 : .8));
+      m.s += m.v * DT;
+      if (b.beruehrt < 0) { b.beruehrt = this.zeit; if (b.bruch) this.melde('riss', { bahn: b }); }
+      while (m.s >= b.laenge) {
+        const n = B[m.bahn + 1], e = b.punkte[b.punkte.length - 1];
+        if (!n || n.weg || n.x0 - e.x > .5 || Math.abs(n.punkte[0].y + n.dy - e.y - b.dy) > .3) { m.s = b.laenge; this.setzeAufBahn(); return this.hebeAb(); }
+        m.s -= b.laenge;
+        b = B[++m.bahn];
+        if (b.schub) this.melde('schub');
+      }
+      const j = this.setzeAufBahn();
+      if (j.looping) { if (Math.cos(j.h) < .2 && m.v < 3.5) this.hebeAb(); }
+      else if (m.v * m.v * j.k + SCHWERE * Math.cos(j.h) < -HALTEN) this.hebeAb();
+    }
+    hebeAb() {
+      const m = this.rad;
+      Object.assign(m, { boden: false, vx: m.v * Math.cos(m.w), vy: m.v * Math.sin(m.w), dreh: 0, gedreht: 0, luft: 0, w: rund(m.w) });
+    }
+
+    fliege(gas) {
+      const m = this.rad, B = this.bahnen;
+      m.luft += DT;
+      m.vy -= SCHWERE * DT;
+      m.x += m.vx * DT; m.y += m.vy * DT;
+      m.z *= 1 - 3 * DT;
+      if (gas && m.luft > WARTEN) m.dreh = Math.min(DREHEN, m.dreh + 40 * DT);
+      else m.dreh *= 1 - 9 * DT;
+      m.w += m.dreh * DT; m.gedreht += m.dreh * DT;
+      let grund = Infinity;
+      for (let i = Math.max(this.nr, m.bahn - 1); i < B.length && B[i].x0 < m.x + 12; i++) {
+        const b = B[i], p = b.punkte;
+        if (b.weg || b.bis < m.x - 12) continue;
+        grund = Math.min(grund, p[0].y + b.dy, p[p.length - 1].y + b.dy);
+        if (b.bis < m.x - 1 || b.x0 > m.x + 1) continue;
+        for (let k = 1; k < p.length; k++) {
+          const a = p[k - 1], c = p[k];
+          if (Math.abs(a.x - m.x) > 2.5 || c.x <= a.x || (c.looping && Math.cos(c.h) < .3)) continue;
+          const l = Math.hypot(c.x - a.x, c.y - a.y), ex = (c.x - a.x) / l, ey = (c.y - a.y) / l;
+          const rx = m.x - a.x, ry = m.y - a.y - b.dy, t = rx * ex + ry * ey, n = ry * ex - rx * ey;
+          if (t < -.05 || t > l + .05 || n >= MITTE || n < -.9 || m.vy * ex - m.vx * ey >= 0) continue;
+          return n < .05 ? this.stuerze('kante') : this.lande(i, a.s + klemme(t, 0, l), a.h);
+        }
+      }
+      if (m.y < (grund === Infinity ? this.tiefe ?? -20 : (this.tiefe = grund - 9))) this.stuerze('tiefe');
+    }
+    lande(i, s, h) {
+      const m = this.rad, schief = rund(m.w - h);
+      if (Math.abs(schief) > STURZ) return this.stuerze('dach');
+      const n = Math.floor((m.gedreht + 1) / TAU), perfekt = Math.abs(schief) < PERFEKT && m.luft > .45;
+      Object.assign(m, { boden: true, bahn: i, s, v: Math.max(0, m.vx * Math.cos(h) + m.vy * Math.sin(h)) + (perfekt ? 2 : 0) });
+      this.salti += n;
+      let plus = n ? n * (n + 1) / 2 * 10 : 0;
+      if (perfekt) plus += 5;
+      if (n || perfekt) { this.serie = Math.min(8, this.serie + 1); plus *= this.serie - 1; } else if (m.luft > .45) this.serie = 1;
+      this.punkte += plus;
+      this.melde('landung', { salti: n, perfekt, plus, luft: m.luft, serie: this.serie });
+      this.setzeAufBahn();
+    }
+    stuerze(grund) {
+      this.tot = grund;
+      this.melde('sturz', { grund });
+    }
+
+    sammle() {
+      const m = this.rad, u = this.bau;
+      const nah = (liste, f) => { for (const e of liste) if (!e.weg && Math.abs(e.x - m.x) < 2.6) f(e); };
+      nah(u.steine, (e) => { if ((e.x - m.x) ** 2 + (e.y - m.y) ** 2 < 1.7) { e.weg = true; this.steine++; this.punkte++; this.melde('stein', { e }); } });
+      nah(u.scheiben, (e) => { if (Math.abs(e.x - m.x) < .4 && Math.abs(e.y - m.y) < 2) { e.weg = true; this.punkte += 5 * this.serie; this.melde('scheibe', { e, plus: 5 * this.serie }); } });
+      nah(u.sperren, (e) => { if (!this.gewonnen && (e.x - m.x) ** 2 + (this.hoehe(e) - m.y) ** 2 < (e.r + .5) ** 2) this.stuerze('sperre'); });
+    }
+
+    // Kopie zum Vorausrechnen (Testfahrer)
+    kopie() {
+      const k = Object.assign(Object.create(Fahrt.prototype), this, { rad: { ...this.rad }, ereignisse: [] });
+      k.bau = Object.assign(Object.create(Bau.prototype), this.bau, {
+        bahnen: this.bau.bahnen.map((b, i) => (i < this.nr || b.x0 > this.rad.x + 260 ? b : { ...b })),
+        steine: [], scheiben: [],
+      });
+      k.modus = {};
+      return k;
+    }
+  }
+
+  const alles = { Fahrt, LEVEL, WELTEN, TEILE, DT, MITTE, TEMPO, wuerfel, klemme };
+  globalThis.Rider3D = alles;
+  if (typeof module !== 'undefined') module.exports = alles;
+})();
