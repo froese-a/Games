@@ -70,6 +70,16 @@ const SPIELE = [
     suchworte: 'rider3d bike moped stunts salto flip looping rampe glas glass kristall arcade endlos ein finger handy neon stunt',
   },
   {
+    id: 'rueckwaertsheld',
+    name: 'Rückwärtsheld',
+    text: 'Der Endboss ist besiegt, jetzt musst du nach Hause. Nach jedem Level gibst du eine Fähigkeit ab, bis du nur noch laufen und springen kannst.',
+    adresse: 'rueckwaertsheld/',
+    bild: 'bilder/rueckwaertsheld.jpg',
+    bildtext: 'Kleiner Held springt mit Flammenschwert auf einen Ritter mit Hammer zu, hinter ihm der besiegte Endboss',
+    kategorien: ['Plattformer', 'Geschicklichkeit', '2D'],
+    suchworte: 'jump and run jumpnrun springen ritter schwert schild dash doppelsprung wandsprung boss schloss dorf gans level abenteuer platformer handy',
+  },
+  {
     id: 'kachelkiste',
     name: 'Kachelkiste',
     text: 'Setz bunte Kacheln auf die Wand und mach Reihen voll. Ein Teil darfst du dir im Regal für später aufheben.',
