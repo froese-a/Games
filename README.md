@@ -4,7 +4,7 @@ Eine Website mit allen Spielen. Man kann sie durchsuchen, nach Kategorien filter
 
 **Spielen:** <https://froese-a.github.io/Games/>
 
-Die meisten Spiele liegen in ihren eigenen Repositories und werden von ihrer eigenen Adresse geladen. Änderungen dort erscheinen hier von selbst. Kachelkiste und Rider 3D liegen direkt hier.
+Die meisten Spiele liegen in ihren eigenen Repositories und werden von ihrer eigenen Adresse geladen. Änderungen dort erscheinen hier von selbst. Kachelkiste, Rider 3D und Rückwärtsheld liegen direkt hier.
 
 | Spiel | Repository |
 | --- | --- |
@@ -13,6 +13,7 @@ Die meisten Spiele liegen in ihren eigenen Repositories und werden von ihrer eig
 | Fast and Life | [Fast-and-Life](https://github.com/froese-a/Fast-and-Life) |
 | Neon Stunt, auch als Version für alte Geräte (`?leicht`) | [Rider](https://github.com/froese-a/Rider) |
 | Rider 3D | Ordner `rider-3d/` in diesem Repository |
+| Rückwärtsheld | Ordner `rueckwaertsheld/` in diesem Repository |
 | Kachelkiste | Ordner `kachelkiste/` in diesem Repository |
 
 ## Games-Konto
@@ -51,11 +52,17 @@ Ein Finger genügt: Am Boden halten gibt Gas, in der Luft halten dreht einen Rü
 
 Das Glas ist eine eigene, sparsame Formel statt echter Lichtbrechung, damit es auch auf alten Handys läuft. Danach verteilt `gibAus` helle Stellen weich über das Bild, daher das Neonleuchten. Ruckelt es, senkt das Spiel die Auflösung von selbst und lässt die Spiegelbilder weg. Bewegliche Bahnen (Wippe, Trampolin, Schleuderbahn, Drehbalken, Gondel, Fähre) haben eine `art`: `bewege` in `logik.js` legt sie, `gestell` in `welt.js` zeichnet das Gestänge dazu. Vor der Ankunft hängen sie am Ort des Motorrads statt an der Uhr, damit ein Level immer gleich zu schaffen ist. Nach Änderungen an Physik oder Abschnitten den Test laufen lassen: Ein Testfahrer muss jedes Level schaffen.
 
+## Rückwärtsheld
+
+Alles steckt in `rueckwaertsheld/index.html`, auch Schriften (Grenze, OFL), Figuren und Musik. Der Teil `<script id="kern">` enthält Physik, Gegner und die sechs Level (`LEVELS`) ohne Darstellung, danach kommen Bild, Ton und Ablauf. Spielstand: `rueckwaertsheld.v1`.
+
+Hindernisse haben mehrere Lösungen (`wall`, `trench`, `thorns`, die Buchstaben nennen die Fähigkeiten): in Level 2 je zwei, in Level 3 drei, in Level 4 vier, in Level 5 alle fünf. Nach Änderungen an Physik oder Leveln den Test laufen lassen (etwa eine Minute): Ein Testspieler muss jedes Level mit jeder Auswahl an Fähigkeiten ohne Treffer schaffen.
+
 ## Veröffentlichen
 
 GitHub Pages, Quelle „Deploy from a branch“, Branch `main`, Ordner `/ (root)`. Adresse: <https://froese-a.github.io/Games/>
 
-Tests: `node --test test/suche.test.js test/kachelkiste.test.js test/rider-3d.test.js`
+Tests: `node --test test/suche.test.js test/kachelkiste.test.js test/rider-3d.test.js test/rueckwaertsheld.test.js`
 
 Test für das Konto mit nachgestellten Konten: siehe Kopf von `test/konto.test.js`. Admins und Sperren: `test/admin.test.js`.
 
