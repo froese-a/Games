@@ -52,6 +52,17 @@ Ein Finger genügt: Am Boden halten gibt Gas, in der Luft halten dreht einen Rü
 
 Das Glas ist eine eigene, sparsame Formel statt echter Lichtbrechung, damit es auch auf alten Handys läuft. Danach verteilt `gibAus` helle Stellen weich über das Bild, daher das Neonleuchten. Ruckelt es, senkt das Spiel die Auflösung von selbst und lässt die Spiegelbilder weg. Bewegliche Bahnen (Wippe, Trampolin, Schleuderbahn, Drehbalken, Gondel, Fähre) haben eine `art`: `bewege` in `logik.js` legt sie, `gestell` in `welt.js` zeichnet das Gestänge dazu. Vor der Ankunft hängen sie am Ort des Motorrads statt an der Uhr, damit ein Level immer gleich zu schaffen ist. Nach Änderungen an Physik oder Abschnitten den Test laufen lassen: Ein Testfahrer muss jedes Level schaffen.
 
+### Rider 3D für Scratch
+
+`rider-3d-scratch/rider-3d.sb3` ist dasselbe Spiel als Scratch-Projekt, ganz aus normalen Blöcken und der Stift-Erweiterung. Bei [Scratch](https://scratch.mit.edu/projects/editor/) mit „Datei“, „Hochladen von deinem Computer“ öffnen.
+
+- **Quelltext:** Die Skripte stehen in `rider-3d-scratch/programm/` in einer kleinen Teilmenge von JavaScript, `sprache.mjs` macht daraus Blöcke. Änderungen im Scratch-Editor kommen nicht hierher zurück.
+- **3D:** Strecke, Gestänge und Lichtspur zeichnet der Stift. Säulen, Kristalle und Scheiben sind gestempelte Bilder. Die Fahrzeuge sind in 56 Winkeln vorgerendert (`modelle.js`), der Farbeffekt färbt sie um.
+- **Farbüberlagerung:** Jede Schiene besteht aus vier Linien übereinander, von breit und dunkel bis schmal und hell. Darüber liegt die Figur „Farbschleier“.
+- **Level:** `strecken.mjs` übernimmt die 40 Level aus `rider-3d/logik.js`. Nach Änderungen dort neu bauen.
+- **Bauen und prüfen:** im Ordner `npm install`, dann `npm run bauen` und `npm run pruefen` (etwa eine Minute). Der Test fährt alle Level im echten Scratch-Kern.
+- **Spielstand:** Scratch merkt sich nach dem Neuladen nichts, deshalb gibt es im Menü einen Code zum Aufschreiben.
+
 ## Rückwärtsheld
 
 Alles steckt in `rueckwaertsheld/index.html`, auch Schriften (Grenze, OFL), Figuren und Musik. Der Teil `<script id="kern">` enthält Physik, Gegner und die sechs Level (`LEVELS`) ohne Darstellung, danach kommen Bild, Ton und Ablauf. Spielstand: `rueckwaertsheld.v1`.

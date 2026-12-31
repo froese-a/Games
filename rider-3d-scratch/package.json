@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": { "bauen": "node baue.mjs", "pruefen": "node pruefe.mjs" },
+  "dependencies": { "acorn": "^8", "jszip": "^3", "playwright": "*", "scratch-storage": "6.2.1", "scratch-vm": "5.0.300", "sharp": "*" }
+}
