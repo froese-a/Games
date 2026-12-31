@@ -177,8 +177,9 @@ globalThis.RiderWelt = (() => {
     [-1.12, 0, 1.12, 0, 0], [-1.3, 0, -1.12, 0, 1], [1.12, 0, 1.3, 0, 1],
     [-1.5, -.16, -1.3, 0, 2], [1.3, 0, 1.5, -.16, 2], [-1.5, -.42, -1.5, -.16, 0], [1.5, -.16, 1.5, -.42, 0], [1.5, -.42, -1.5, -.42, 0],
   ];
-  function band(b) {
-    const p = b.punkte, n = p.length, f = PROFIL.length, lage3 = new Float32Array((n * f * 2 + 8) * 3), norm = new Float32Array(lage3.length), bahn = new Float32Array((n * f * 2 + 8) * 2), index = [];
+  // Bewegliche Bahnen werden jedes Bild neu gelegt: p = ihre Punkte gerade jetzt, alt = die vorhandene Form
+  function band(b, p = b.punkte, alt = null) {
+    const n = p.length, f = PROFIL.length, da = alt?.attributes, lage3 = da ? da.position.array : new Float32Array((n * f * 2 + 8) * 3), norm = da ? da.normal.array : new Float32Array(lage3.length), bahn = da ? da.aBahn.array : new Float32Array((n * f * 2 + 8) * 2), index = [];
     const v = new T.Vector3();
     let j = 0;
     const setze = (q, z, y, nz, ny, nt, art) => {
@@ -200,6 +201,7 @@ globalThis.RiderWelt = (() => {
       const a = setze(q, -1.5, -.05, 0, 0, r, 2); setze(q, 1.5, -.05, 0, 0, r, 2); setze(q, 1.5, -.42, 0, 0, r, 2); setze(q, -1.5, -.42, 0, 0, r, 2);
       index.push(a, a + 1, a + 2, a, a + 2, a + 3);
     }
+    if (alt) { da.position.needsUpdate = da.normal.needsUpdate = true; return alt; }
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.BufferAttribute(lage3, 3));
     g.setAttribute('normal', new T.BufferAttribute(norm, 3));
@@ -371,6 +373,48 @@ ${HIMMEL} varying vec3 vOrt; void main() {
       const walzen = viele(new T.CylinderGeometry(1.15, 1.15, 2.5, 10).toNonIndexed().rotateX(Math.PI / 2), glas({ farbe: '#ff2440', dichte: .95, leuchten: .55, eigen: 1, alpha: .85 }), 12);
       walzen.geometry.computeVertexNormals();
       const pfosten = viele(new T.CylinderGeometry(.09, .09, 1, 8), glas({ farbe: '#ff3b57', leuchten: .8 }), 24);
+      // Drehende Flügel, und Stäbe für alles Gestänge: neon = trägt, rot = gefährlich
+      const klingen = viele(new T.BoxGeometry(1, 1, 1), walzen.material, 12);
+      const stabG = new T.CylinderGeometry(1, 1, 1, 6), staebe = viele(stabG, glas({ leuchten: .75 }), 420), rotstaebe = viele(stabG, pfosten.material, 40);
+      staebe.material.uniforms.uFarbe = U.uZweit;
+      const HOCH = new T.Vector3(0, 1, 0), P1 = new T.Vector3(), P2 = new T.Vector3();
+      function stab(k, x0, y0, z0, x1, y1, z1, dick) {
+        if (k.count >= k.instanceMatrix.count) return;
+        ort(x0, y0, z0, P1); ort(x1, y1, z1, P2);
+        O.copy(P1).add(P2).multiplyScalar(.5);
+        const l = P2.sub(P1).length();
+        k.setMatrixAt(k.count++, M.compose(O, Q.setFromUnitVectors(HOCH, P2.divideScalar(l || 1)), S.set(dick, l, dick)));
+      }
+      // Was eine bewegliche Bahn trägt
+      function gestell(b) {
+        const mx = b.px + b.dx, my = b.py + b.dy;
+        if (b.art === 'rad') {
+          const { x, y, r } = b.rad;
+          for (const z of [-1.75, 1.75]) stab(staebe, x, y, z, mx, my - .3, z, .035);
+          if (b.ph > Math.PI) return;                                  // Reifen und Ständer nur einmal
+          for (const z of [-1.75, 1.75]) {
+            for (let i = 0; i < 20; i++) { const u = i * Math.PI / 10, w = u + Math.PI / 10; stab(staebe, x + r * Math.cos(u), y - .3 + r * Math.sin(u), z, x + r * Math.cos(w), y - .3 + r * Math.sin(w), z, .04); }
+            if (z < 0) for (const e of [-3, 3]) stab(staebe, x, y, z * 1.15, x + e, WASSER, z * 1.5, .1);   // rechts stünde es vor der Kamera
+          }
+          stab(staebe, x, y, -2.1, x, y, 1.9, .14);
+        } else if (b.art === 'faehre') {
+          const h = my - .75, x = b.px, y = b.py - .75;
+          for (const z of [-.8, .8]) { stab(staebe, x, y, z, x + b.weit, y + b.hoch, z, .05); stab(staebe, mx - 1.2, h + .1, z, mx + 1.2, h + .1, z, .16); }
+        } else if (b.art === 'feder') {
+          for (const x of [b.x0 + 1, (b.x0 + b.x1) / 2, b.x1 - 1]) for (const z of [-1, 1]) for (let i = 0; i < 4; i++) {
+            const h = (2 + b.dy) / 4, e = i % 2 ? -.45 : .45;
+            stab(staebe, x - e, my - .45 - i * h, z, x + e, my - .45 - (i + 1) * h, z, .06);
+          }
+          stab(staebe, b.x0, b.py - 2.45, 0, b.x1, b.py - 2.45, 0, .12);
+        } else if (b.art === 'kipp') {
+          const a = fahrt.lege(b, b.px + b.laenge * .7, b.py - .4);
+          for (const z of [-1.1, 1.1]) { stab(staebe, a.x, a.y, z, b.px + b.laenge * .85, b.py - 7, z, .11); stab(staebe, b.px + b.laenge * .85, b.py - 7, z, b.px + b.laenge * .85, WASSER, z, .2); }
+          stab(staebe, b.px, my - .3, -1.8, b.px, my - .3, 1.8, .2);
+        } else {                                                         // Wippe und Drehbalken: Achse und Ständer
+          stab(staebe, mx, my - .25, -2, mx, my - .25, 2, .26);
+          for (const z of [-1.8, 1.8]) for (const e of [-1.6, 1.6]) stab(staebe, mx, my - .25, z, mx + e, WASSER, z, .09);
+        }
+      }
       const scherben = viele(new T.CylinderGeometry(.5, .5, .06, 3).toNonIndexed(), glas({ dichte: .9, eigen: 1, leuchten: .35 }), 260, true);
       scherben.geometry.computeVertexNormals();
       const tor = new T.Mesh(facetten(new T.TorusGeometry(4.6, .34, 6, 32).rotateY(Math.PI / 2)), glas({ farbe: '#cfd8ff', dichte: .5, eigen: .6, kantig: true }));
@@ -412,7 +456,11 @@ ${HIMMEL} varying vec3 vOrt; void main() {
 
       const streifen = new Map(), flug = [];
       const bahnGlas = () => glas({ bahn: true, alpha: .62, farbe: '#9fb4ff', dichte: .5, beide: true });
-      const fest = bahnGlas(), schubGlas = glas({ leuchten: .9 });
+      const fest = bahnGlas(), beweglich = bahnGlas(), sprung = bahnGlas(), gold = { value: farbe('#ffc928') };
+      // Bewegliches erkennt man an der Farbe: Schienen in der zweiten Neonfarbe, Trampoline in Gold
+      beweglich.uniforms.uAkzent = U.uZweit; beweglich.uniforms.uZweit = U.uAkzent; sprung.uniforms.uAkzent = sprung.uniforms.uZweit = gold;
+      const jetzt = (b) => Array.from({ length: 7 }, (_, i) => Object.assign(fahrt.stelle(b, b.laenge * i / 6), { s: b.laenge * i / 6 }));
+      const schubGlas = glas({ leuchten: .9 });
       schubGlas.uniforms.uFarbe = U.uAkzent;
       // ---- Leuchten: Das Bild wird verkleinert, Helles weich verteilt und wieder daraufgelegt
       const flach = new T.Scene(), auge = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), ziel4 = [];
@@ -463,7 +511,7 @@ ${HIMMEL} varying vec3 vOrt; void main() {
         for (const k of streifen.values()) entferne(k);
         streifen.clear(); flug.length = 0; spurPunkte = []; blick = null; zelle = NaN; neigung = 0; wackeln = 0;
       }
-      function entferne(k) { szene.remove(k); k.geometry.dispose(); if (k.material !== fest) k.material.dispose(); for (const c of k.children) c.geometry.dispose(); }
+      function entferne(k) { szene.remove(k); k.geometry.dispose(); if (k.eigen) k.material.dispose(); for (const c of k.children) c.geometry.dispose(); }
 
       // Splitter: n Stück um einen Punkt, mit der Geschwindigkeit des Motorrads
       function splitter(x, y, z, n, { breit = 1, schnell = 5, vx = 0, vy = 0, f = '#ffffff', gross = .4 } = {}) {
@@ -512,7 +560,7 @@ ${HIMMEL} varying vec3 vOrt; void main() {
         k.count = i;
         k.instanceMatrix.needsUpdate = true;
       }
-      for (const k of [steine, scheiben, ringe, walzen, pfosten]) k.count2 = k.instanceMatrix.count - 1;
+      for (const k of [steine, scheiben, ringe, walzen, klingen, pfosten]) k.count2 = k.instanceMatrix.count - 1;
 
       function zeichne(dt, zeit, modus) {
         const m = fahrt.rad, bau = fahrt.bau, x = m.x;
@@ -523,14 +571,17 @@ ${HIMMEL} varying vec3 vOrt; void main() {
           const b = bau.bahnen[i];
           if (b.x0 > x + SICHT) break;
           if (streifen.has(b) || b.weg || b.bis < x - 40) continue;
-          const k = new T.Mesh(band(b), b.bruch ? bahnGlas() : fest);
+          const k = new T.Mesh(b.art ? band(b, jetzt(b)) : band(b), b.bruch ? bahnGlas() : b.art === 'feder' ? sprung : b.art ? beweglich : fest);
+          k.eigen = b.bruch; k.frustumCulled = !b.art;
           k.renderOrder = 1;
           if (b.schub) k.add(new T.Mesh(pfeile(b), schubGlas));
           szene.add(k);
           streifen.set(b, k);
         }
+        staebe.count = rotstaebe.count = 0;
         for (const [b, k] of streifen) {
           if (b.weg || b.bis < x - 45) { entferne(k); streifen.delete(b); continue; }
+          if (b.art) { if (b.x0 < x + 130) { band(b, jetzt(b), k.geometry); gestell(b); } continue; }
           k.position.y = b.dy;
           if (b.bruch && b.beruehrt >= 0) { k.material.uniforms.uRiss.value = 1; k.position.y = b.dy + Math.sin(zeit * 90) * .02; }
         }
@@ -540,8 +591,24 @@ ${HIMMEL} varying vec3 vOrt; void main() {
         reihe(steine, bau.steine, von, bis, (e, i) => { Q.setFromAxisAngle(Y.set(0, 1, 0), zeit * 2 + e.x); steine.setMatrixAt(i, M.compose(ort(e.x, e.y + Math.sin(zeit * 3 + e.x) * .08, 0, O), Q, eins)); return i + 1; });
         reihe(scheiben, bau.scheiben, von, bis, (e, i) => { lage(M, e.x, e.y, 0); scheiben.setMatrixAt(i, M); ringe.setMatrixAt(i, M); return i + 1; });
         ringe.count = scheiben.count; ringe.instanceMatrix.needsUpdate = true;
-        reihe(walzen, bau.sperren, von, bis, (e, i) => { walzen.setMatrixAt(i, lage(M, e.x, fahrt.hoehe(e), 0, zeit * 1.5)); return i + 1; });
-        reihe(pfosten, bau.sperren, von, bis, (e, i) => { S.set(1, 7.6, 1); for (const s of [-1.42, 1.42]) pfosten.setMatrixAt(i++, lage(M, e.x, e.y + .1, s, 0, 0, S)); return i; });
+        reihe(walzen, bau.sperren, von, bis, (e, i) => {
+          if (e.art === 'fluegel') return i;
+          if (e.art !== 'pendel') { walzen.setMatrixAt(i, lage(M, e.x, fahrt.hoehe(e), 0, zeit * 1.5)); return i + 1; }
+          const w = fahrt.winkel(e), px = e.x + e.l * Math.sin(w), py = e.y - e.l * Math.cos(w);
+          for (const z of [-1.1, 1.1]) stab(rotstaebe, e.x, e.y, z, px, py, z, .07);
+          stab(rotstaebe, e.x, e.y, -1.5, e.x, e.y, 1.5, .14);
+          S.set(e.r / 1.15, e.r / 1.15, 1); walzen.setMatrixAt(i, lage(M, px, py, 0, w, 0, S));
+          return i + 1;
+        });
+        reihe(klingen, bau.sperren, von, bis, (e, i) => {
+          if (e.art !== 'fluegel') return i;
+          stab(rotstaebe, e.x, e.y, -1.6, e.x, e.y, 1.6, .22);
+          S.set(e.r * 2 + .3, .5, 2.3); klingen.setMatrixAt(i, lage(M, e.x, e.y, 0, fahrt.winkel(e), 0, S));
+          return i + 1;
+        });
+        // Pfosten: von der Bahn bis zur Achse, bei der Walze etwas darüber hinaus
+        reihe(pfosten, bau.sperren, von, bis, (e, i) => { const h = e.art === 'fluegel' ? 3.8 : e.art === 'pendel' ? 8.8 : 7.6; S.set(1, h, 1); for (const s of [-1.42, 1.42]) pfosten.setMatrixAt(i++, lage(M, e.x, e.art ? e.y - h / 2 : e.y + .1, s, 0, 0, S)); return i; });
+        staebe.instanceMatrix.needsUpdate = rotstaebe.instanceMatrix.needsUpdate = true;
         tor.visible = torlicht.visible = bau.ziel - x < SICHT - 20;
         if (tor.visible) { lage(tor.matrix, bau.ziel, bau.y + 2.2, 0); torlicht.matrix.copy(tor.matrix); tor.matrixWorldNeedsUpdate = torlicht.matrixWorldNeedsUpdate = true; }
 
@@ -620,6 +687,7 @@ ${HIMMEL} varying vec3 vOrt; void main() {
           if (e.art === 'sturz' && e.grund !== 'tiefe') { splitter(m.x, m.y + .2, m.z, 70, { breit: 1.6, schnell: 7, vx: m.boden ? m.v * .5 : m.vx * .5, f: '#' + radFarbe.getHexString(), gross: .42 }); splitter(m.x, m.y, m.z, 30, { breit: 1.4, vx: 5, gross: .3 }); wackeln = 1; }
           if (e.art === 'scheibe') splitter(e.e.x, e.e.y, 0, 60, { breit: 2.6, schnell: 5, vx: 14, gross: .5, f: '#9fdcff' });
           if (e.art === 'bruch') { const p = e.bahn.punkte, q = p[p.length >> 1]; splitter(q.x, q.y + e.bahn.dy, 0, 26, { breit: 3, schnell: 2.5, vy: -2, gross: .75, f: '#8fb8ff' }); }
+          if (e.art === 'feder') { splitter(m.x, m.y - .5, 0, 16, { breit: 1.6, schnell: 4, vx: 8, vy: 5, gross: .2, f: '#ffd84d' }); wackeln = .3; }
           if (e.art === 'stein') splitter(e.e.x, e.e.y, 0, 7, { breit: .3, schnell: 4, vx: m.boden ? m.v : m.vx, gross: .16, f: '#ffe14d' });
           if (e.art === 'landung' && e.luft > .5) wackeln = Math.min(.5, e.luft * .3);
           if (e.art === 'ziel') for (const s of [-3, 0, 3]) splitter(m.x + 1, m.y + 2.5, s, 40, { breit: 3, schnell: 8, vx: 8, f: s ? '#ffffff' : '#ffe14d' });
