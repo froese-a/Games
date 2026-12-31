@@ -3,9 +3,9 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { Fahrt, LEVEL, TEILE, TEMPO } = require('../rider-3d/logik.js');
 
-// Fahrweisen: erst n Schritte halten (oder nicht), danach am Boden Gas bis zum Tempo v und in der Luft nichts
-const WEISEN = [{ n: 0 }, ...[24, 60, 110, 170, 240].map((n) => ({ n, halten: false })), ...[70, 90, 110, 130, 160, 190].map((n) => ({ n, halten: true })), ...[17, 14, 11, 8].map((v) => ({ n: 0, v }))];
-const gas = (f, w, i) => (i < w.n ? w.halten : f.rad.boden && f.rad.v < (w.v || 99));
+// Fahrweisen: erst n Schritte halten (oder nicht), danach am Boden Gas bis zum Tempo v (-1: rollen lassen) und in der Luft nichts
+const WEISEN = [{ n: 0 }, ...[24, 60, 110, 170, 240].map((n) => ({ n, halten: false })), ...[70, 90, 110, 130, 160, 190].map((n) => ({ n, halten: true })), ...[17, 14, 11, 8].map((v) => ({ n: 0, v })), ...[0, 24, 48, 80].map((n) => ({ n, halten: true, v: -1 }))];
+const gas = (f, w, i) => (i < w.n ? w.halten : f.rad.boden && f.rad.v < (w.v ?? 99));
 // Wie lange überlebt man damit? Wer überlebt, wird danach bewertet, wie weit er kommt: nur stehen bleiben gilt nicht.
 function voraus(f, w, schritte) {
   const k = f.kopie();

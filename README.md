@@ -49,7 +49,7 @@ Ein Finger genügt: Am Boden halten gibt Gas, in der Luft halten dreht einen Rü
 | `rider-3d/spiel.js` | Eingabe, Menüs, Ton, Spielstand (`rider-3d.v1`) |
 | `rider-3d/three.min.js` | Nur die benutzten Teile von three.js (MIT), gebaut aus `three-auswahl.js` für Safari ab 15 |
 
-Das Glas ist eine eigene, sparsame Formel statt echter Lichtbrechung, damit es auch auf alten Handys läuft. Danach verteilt `gibAus` helle Stellen weich über das Bild, daher das Neonleuchten. Ruckelt es, senkt das Spiel die Auflösung von selbst und lässt die Spiegelbilder weg. Nach Änderungen an Physik oder Abschnitten den Test laufen lassen: Ein Testfahrer muss jedes Level schaffen.
+Das Glas ist eine eigene, sparsame Formel statt echter Lichtbrechung, damit es auch auf alten Handys läuft. Danach verteilt `gibAus` helle Stellen weich über das Bild, daher das Neonleuchten. Ruckelt es, senkt das Spiel die Auflösung von selbst und lässt die Spiegelbilder weg. Bewegliche Bahnen (Wippe, Trampolin, Schleuderbahn, Drehbalken, Gondel, Fähre) haben eine `art`: `bewege` in `logik.js` legt sie, `gestell` in `welt.js` zeichnet das Gestänge dazu. Vor der Ankunft hängen sie am Ort des Motorrads statt an der Uhr, damit ein Level immer gleich zu schaffen ist. Nach Änderungen an Physik oder Abschnitten den Test laufen lassen: Ein Testfahrer muss jedes Level schaffen.
 
 ## Veröffentlichen
 

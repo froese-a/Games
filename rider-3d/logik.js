@@ -12,6 +12,8 @@
   const STURZ = 1.25, PERFEKT = 0.2;     // Winkel zur Bahn bei der Landung
   const HALTEN = 7;                      // so stark klebt das Motorrad auf Kuppen
   const BRUCH = 0.5;                     // Sekunden, bis Bruchglas nach der ersten Berührung zerspringt
+  const BREMSE = 45;                     // so stark hält eine Fähre das Motorrad, wenn man kein Gas gibt
+  const FEDER = 13.5;                    // so schnell wirft ein Trampolin nach oben
   const VORLAUF = 170;                   // so weit vor dem Motorrad wird im Endlosmodus gebaut
 
   const klemme = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -30,7 +32,7 @@
 
   class Bau {
     constructor() {
-      Object.assign(this, { x: 0, y: 0, z: 0, bahnen: [], steine: [], scheiben: [], sperren: [], offen: null });
+      Object.assign(this, { x: 0, y: 0, z: 0, bahnen: [], steine: [], scheiben: [], sperren: [], abschnitte: [], offen: null });
     }
     kurve(n, f, looping = false) {
       this.offen ||= { punkte: [{ x: this.x, y: this.y, z: 0 }] };
@@ -73,6 +75,12 @@
       });
       Object.assign(b, { laenge: s, x0: p[0].x, x1: p[p.length - 1].x, dy: 0, beruehrt: -1, weg: false }, mehr);
       b.bis = Math.max(...p.map((q) => q.x));
+      // Bewegliche Bahnen: um dreh gedreht (Drehpunkt px, py) und um dx, dy verschoben, siehe bewege()
+      b.dx = b.dreh = b.vw = b.vx = b.vy = 0;
+      b.px ??= (b.x0 + b.x1) / 2; b.py ??= p[0].y;
+      if (b.art === 'wippe') b.dreh = b.max;
+      if (b.art === 'faehre') b.bis += b.weit;
+      if (b.art === 'rad') b.bis = b.rad.x + b.rad.r + b.laenge;
       this.bahnen.push(b);
       this.offen = null;
       return this;
@@ -92,6 +100,15 @@
     const a = Math.atan(neigung), vy = v * Math.sin(a);
     return v * Math.cos(a) * (vy + Math.sqrt(vy * vy + 2 * SCHWERE * tief)) / SCHWERE;
   };
+
+  // Eine Wippe, links unten. Der Stift steht danach am rechten Ende, wenn sie nach rechts gekippt ist
+  function wippe(p, l, max) {
+    const { x, y } = p, mx = x + l / 2 * Math.cos(max), my = y + l / 2 * Math.sin(max);
+    p.x = mx - l / 2; p.y = my;
+    p.gerade(l).fertig({ art: 'wippe', max });
+    p.steine.push({ x: mx + l * .3, y: my + 1 });
+    p.x = x + l * Math.cos(max); p.y = y;
+  }
 
   // Alle Abschnitte beginnen und enden mit gerader Bahn, deshalb passt jeder hinter jeden.
   // d = Schwierigkeit 0..1, r = Zufall. ab = ab welcher Schwierigkeit er vorkommt.
@@ -177,16 +194,91 @@
       p.luecke(w * (.45 + .2 * d), -3).auslauf(16, 2).gerade(20).fertig();
     } },
   };
-  const KNIFFLIG = ['steil', 'deckel', 'sperre'];
+  Object.assign(TEILE, {
+    // ---- Teile, die sich bewegen. bewegt: kommt häufiger dran
+    wippe: { ab: 0, bewegt: true, f(p, d, r) {
+      // Kippt nach vorn, sobald das Motorrad über die Mitte ist
+      p.gerade(10).fertig();
+      const n = 1 + Math.round(d * 1.4 + r() * .7);
+      for (let i = 0; i < n; i++) { wippe(p, 21 - d * 4 + r() * 3, .26 + r() * .08); if (i < n - 1) p.luecke(3 + d * 2, -1); }
+      p.luecke(3.5, -.8).gerade(27 - d * 5).fertig();
+    } },
+    trampolin: { ab: .06, bewegt: true, f(p, d, r) {
+      p.gerade(12).fertig().luecke(1.5, -2.6);
+      const n = 1 + Math.round(d * 2 + r());
+      for (let i = 0; i < n; i++) {
+        const l = i ? 10 - d * 2 : 17, noch = i < n - 1, luecke = noch ? 13 + d * 3 : 11 + d * 2;
+        // nach: Mitte der Landung. Jedes Trampolin wirft genau dorthin
+        p.gerade(l).fertig({ art: 'feder', nach: p.x + luecke + 5 - d, zeit: noch ? 2 * FEDER / SCHWERE : (FEDER + Math.sqrt(FEDER ** 2 + 4 * SCHWERE)) / SCHWERE });
+        const b = p.bahnen[p.bahnen.length - 1], von = p.x - l * .45;
+        for (const t of [.45, .9, 1.35]) p.steine.push({ x: von + (b.nach - von) * t / b.zeit, y: p.y + MITTE + FEDER * t - SCHWERE / 2 * t * t });
+        p.luecke(luecke, noch ? 0 : -2);
+      }
+      p.gerade(28).fertig();
+    } },
+    kipprampe: { ab: .1, bewegt: true, f(p, d, r) {
+      // Die Bahn hebt sich unter dem Motorrad und schleudert es hinauf
+      p.gerade(14).fertig();
+      const l = 15 + r() * 3, w = .5 + r() * .14, { x, y } = p;
+      p.gerade(l).fertig({ art: 'kipp', max: w, px: x, py: y });
+      p.x = x + l * Math.cos(w); p.y = y + l * Math.sin(w);
+      p.scheibe(12, w * 1.1, 23).bogen(w, 21, 5, 18, 3).luecke(11 + d * 5, -l * Math.sin(w) - 1).gerade(46).fertig();
+    } },
+    propeller: { ab: .13, bewegt: true, f(p, d, r) {
+      // Balken, die sich drehen und genau zur Ankunft waagerecht stehen
+      p.gerade(16).fertig();
+      for (let i = 0; i < 2 + Math.round(d * 2 + r()); i++) p.luecke(4 + d * 2, -.9).reihe(4, 2).gerade(12 - d * 3).fertig({ art: 'propeller', tempo: (i % 2 ? -1 : 1) * (.1 + r() * .05) });
+      p.luecke(4.5, -1).gerade(20).fertig();
+    } },
+    riesenrad: { ab: .16, bewegt: true, f(p, d, r) {
+      // Auf die Gondel rollen, Gas weg, und das Rad bringt einen hinüber
+      const R = 7.5 + r() * 2, l = 11 - d * 1.5;
+      p.gerade(20).fertig().luecke(1.2, -.3);
+      const rad = { x: p.x + l / 2 + R, y: p.y, r: R };
+      const { x, y } = p;
+      for (let i = 0; i < 4; i++) { p.x = rad.x - l / 2; p.y = y; p.gerade(l).fertig({ art: 'rad', rad, ph: Math.PI + i * Math.PI / 2 }); }
+      p.steine.push({ x: rad.x, y: y - R + 1.1 }, { x: rad.x - R * .7, y: y - R * .7 + 1.1 }, { x: rad.x + R * .7, y: y - R * .7 + 1.1 });
+      p.x = x + l + 2 * R + .6; p.y = y - .4;
+      p.gerade(24).fertig();
+    } },
+    faehre: { ab: .22, bewegt: true, f(p, d, r) {
+      // Schwebende Platte: ohne Gas bleibt man stehen und fährt mit
+      const l = 13 - d * 2, weit = 14 + r() * 5 + d * 5, hoch = (r() < .5 ? 1 : -1) * (2 + r() * 2);
+      p.gerade(20).fertig().luecke(1.5, -.4).gerade(l).fertig({ art: 'faehre', weit, hoch, dauer: 1.7 + weit * .03 });
+      for (const t of [.35, .6, .85]) { const e = (1 - Math.cos(Math.PI * t)) / 2; p.steine.push({ x: p.x - l * .4 + weit * e, y: p.y + .9 + hoch * e }); }
+      p.luecke(weit + .6, hoch - .4).gerade(26).fertig();
+    } },
+    fluegel: { ab: .25, bewegt: true, f(p, d, r) {
+      // Rote Flügel drehen sich über der Bahn
+      p.gerade(24);
+      for (let i = 0; i < 1 + Math.round(d * 1.2); i++) { p.sperren.push({ art: 'fluegel', x: p.x + 2, y: p.y + 3.8, r: 3.1, arme: 2, w: (i % 2 ? -1 : 1) * (1.3 + d * .6), ph: r() * TAU }); p.reihe(7, 2).gerade(26); }
+      p.fertig();
+    } },
+    pendel: { ab: .28, bewegt: true, f(p, d, r) {
+      p.gerade(26);
+      for (let i = 0; i < 1 + Math.round(d * 1.2); i++) { p.sperren.push({ art: 'pendel', x: p.x + 2, y: p.y + 8.8, l: 7.5, r: .85, max: 1.2, w: 1.7 + d * .5, ph: r() * TAU }); p.reihe(9, 2).gerade(30); }
+      p.fertig();
+    } },
+  });
+  // In den ersten Leveln kommt jedes Mal ein neues Teil dazu
+  const NEU = ['wippe', 'trampolin', 'kipprampe', 'propeller', 'riesenrad', 'bruchglas', 'faehre', 'fluegel', 'pendel', 'steil', 'deckel', 'turbo'];
+  // Wird gezeigt, wenn man einem Teil zum ersten Mal begegnet
+  const HINWEISE = {
+    wippe: 'Wippe: Über die Mitte, dann kippt sie', trampolin: 'Trampolin: Zeit für einen Salto', kipprampe: 'Diese Bahn schleudert dich hoch',
+    propeller: 'Drehende Balken: Einfach weiter Gas geben', riesenrad: 'Gondel: Gas loslassen und mitfahren', bruchglas: 'Bruchglas: Nicht stehen bleiben',
+    faehre: 'Fähre: Gas loslassen und mitfahren', fluegel: 'Rote Flügel: Abwarten, dann durch', pendel: 'Pendel: Abwarten, dann durch', sperre: 'Rote Walze: Abwarten, dann durch',
+    steil: 'Steil nach oben: Hier hilft nur ein Salto', deckel: 'Tiefe Walze: Langsam springen',
+  };
+  const KNIFFLIG = ['steil', 'deckel', 'sperre', 'fluegel', 'pendel', 'faehre', 'riesenrad'];
   // Nach Abstiegen wieder hinauf, damit die Strecke auf ungefähr einer Höhe bleibt
   function gleicheHoeheAus(p) {
     while (p.y < -4) { const h = Math.min(7, -p.y); p.gerade(3).steigung(h * 4.4, h).gerade(3).fertig(); }
   }
-  function haengeAn(p, name, d, r) { gleicheHoeheAus(p); TEILE[name].f(p, d, r); }
-  function waehle(d, r, zuletzt) {
-    const da = Object.keys(TEILE).filter((n) => TEILE[n].ab <= d && !zuletzt.includes(n));
+  function haengeAn(p, name, d, r) { gleicheHoeheAus(p); p.abschnitte.push({ x: p.x, name }); TEILE[name].f(p, d, r); }
+  function waehle(d, r, zuletzt, bewegt = false) {
+    const da = Object.keys(TEILE).filter((n) => TEILE[n].ab <= d && (!bewegt || TEILE[n].bewegt) && !zuletzt.includes(n));
     // Neuere Abschnitte kommen häufiger
-    const g = da.map((n) => .5 + TEILE[n].ab * 2);
+    const g = da.map((n) => (n === 'huegel' ? .2 : .5 + TEILE[n].ab) * (TEILE[n].bewegt ? 2 : 1));
     let u = r() * g.reduce((a, b) => a + b, 0);
     for (let i = 0; i < da.length; i++) if ((u -= g[i]) <= 0) return da[i];
     return da[0];
@@ -195,7 +287,7 @@
   // ------------------------------------------------------------ Level
 
   const WELTEN = ['Neonbucht', 'Tiefsee', 'Lavaglut', 'Polarnacht'];
-  const LEVEL = Array.from({ length: 40 }, (_, i) => ({ welt: Math.floor(i / 10), d: .04 + .92 * (i / 39) ** .85, saat: 7000 + i * 31, teile: 5 + Math.floor(i / 8) }));
+  const LEVEL = Array.from({ length: 40 }, (_, i) => ({ welt: Math.floor(i / 10), d: .04 + .92 * (i / 39) ** .85, saat: 7000 + i * 31, teile: 6 + Math.floor(i / 8) }));
 
   function baue(modus) {
     const p = new Bau();
@@ -205,9 +297,11 @@
     if (modus.level !== undefined) {
       const l = LEVEL[modus.level], r = wuerfel(l.saat), zuletzt = [];
       for (let i = 0; i < l.teile; i++) {
-        let n = waehle(l.d, r, zuletzt.slice(-2));
+        // Schon Level 1 ist bunt gemischt, und jeder zweite Abschnitt bewegt sich
+        let n = waehle(Math.max(l.d, .14), r, i ? zuletzt.slice(-2) : [NEU[modus.level]], i % 2 === 1);
         // Ab Level 8 verlangt jedes Level mehr als am Boden Gas zu geben
         if (modus.level > 6 && i === l.teile - 2 && !zuletzt.some((t) => KNIFFLIG.includes(t))) n = KNIFFLIG[modus.level % 2];
+        if (i === 1) n = NEU[modus.level] || n;
         zuletzt.push(n);
         haengeAn(p, n, l.d, r);
       }
@@ -240,10 +334,39 @@
       if (!endlos && !schau) return;
       while (this.bau.x < this.rad.x + VORLAUF) {
         if (schau) { this.bau.gerade(10).huegel(34, 1.3).gerade(6).fertig(); continue; }
-        const d = klemme(this.rad.x / 3200, .04, 1), n = waehle(Math.max(d, .07), this.r, this.zuletzt.slice(-2));
+        const d = klemme(this.rad.x / 3200, .04, 1), n = waehle(Math.max(d, .14), this.r, this.zuletzt.slice(-2), this.zuletzt.length % 2 === 1);
         this.zuletzt.push(n);
         haengeAn(this.bau, n, d, this.r);
       }
+    }
+    // Wo der Punkt x, y einer Bahn gerade ist
+    lege(b, x, y) {
+      if (!b.dreh) return { x: x + b.dx, y: y + b.dy };
+      const c = Math.cos(b.dreh), s = Math.sin(b.dreh), u = x - b.px, v = y - b.py;
+      return { x: b.px + b.dx + u * c - v * s, y: b.py + b.dy + u * s + v * c };
+    }
+    // Bewegt Bahn i. Vor der Ankunft hängt alles am Ort des Motorrads, nicht an der Uhr: So steht es immer gleich
+    bewege(b, i) {
+      const m = this.rad, auf = m.boden && m.bahn === i, seit = b.beruehrt < 0 ? 0 : this.zeit - b.beruehrt, vorher = [b.dx, b.dy, b.dreh];
+      const weich = (t) => (1 - Math.cos(Math.PI * klemme(t, 0, 1))) / 2;
+      if (b.art === 'wippe') {
+        b.schwung = auf ? (b.schwung || 0) - (2 * m.s / b.laenge - 1) * 9 * DT : 0;
+        b.dreh = klemme(b.dreh + b.schwung * DT, -b.max, b.max);
+        if (Math.abs(b.dreh) === b.max) b.schwung = 0;
+      } else if (b.art === 'kipp') b.dreh = b.max * klemme(seit / .75, 0, 1) ** 2;
+      else if (b.art === 'propeller') b.dreh = auf ? 0 : m.x < b.x0 - 1 ? b.tempo * (b.x0 - 1 - m.x) : m.x > b.x1 + 2 ? b.tempo * (b.x1 + 2 - m.x) : 0;
+      else if (b.art === 'faehre') { const e = weich(seit / b.dauer); b.dx = b.weit * e; b.dy = b.hoch * e; }
+      else if (b.art === 'rad') {
+        const { x, y, r } = b.rad, w = b.ph + (b.beruehrt < 0 ? Math.max(0, x - r - 9 - m.x) * -.06 : Math.PI * weich(seit / 2.4));
+        b.dx = r * Math.cos(w); b.dy = r * Math.sin(w); b.winkel = w;
+      } else if (b.art === 'feder') b.dy = b.beruehrt < 0 ? 0 : -.7 * Math.exp(-5 * seit) * Math.cos(22 * seit);
+      if (b.art !== 'feder') { b.vx = (b.dx - vorher[0]) / DT; b.vy = (b.dy - vorher[1]) / DT; b.vw = (b.dreh - vorher[2]) / DT; }
+    }
+    beruehre(b) {
+      b.beruehrt = this.zeit;
+      if (b.bruch) this.melde('riss', { bahn: b });
+      if (b.rad) for (const o of this.bahnen) if (o.rad === b.rad) o.beruehrt = this.zeit;
+      if (b.art) this.melde('bewegt', { bahn: b });
     }
     // Stelle s auf Bahn b
     stelle(b, s) {
@@ -251,7 +374,7 @@
       let u = 0, o = p.length - 1;
       while (o - u > 1) { const m = (u + o) >> 1; if (p[m].s <= s) u = m; else o = m; }
       const a = p[u], c = p[o], t = klemme((s - a.s) / (c.s - a.s), 0, 1);
-      return { x: a.x + (c.x - a.x) * t, y: a.y + (c.y - a.y) * t + b.dy, z: a.z + (c.z - a.z) * t, h: a.h + (c.h - a.h) * t, k: a.k + (c.k - a.k) * t, looping: c.looping };
+      return { ...this.lege(b, a.x + (c.x - a.x) * t, a.y + (c.y - a.y) * t), z: a.z + (c.z - a.z) * t, h: a.h + (c.h - a.h) * t + b.dreh, k: a.k + (c.k - a.k) * t, looping: c.looping };
     }
     setzeAufBahn() {
       const m = this.rad, q = this.stelle(this.bahnen[m.bahn], m.s);
@@ -261,19 +384,34 @@
     // Höhe der Bahn unter x, sonst null. Für Schatten und Kamera
     unter(x, y) {
       let da = null;
-      for (let i = this.nr; i < this.bahnen.length && this.bahnen[i].x0 <= x; i++) {
+      for (let i = this.nr; i < this.bahnen.length && this.bahnen[i].x0 <= x + 14; i++) {
         const b = this.bahnen[i];
         if (b.weg || b.bis < x) continue;
         const p = b.punkte;
         for (let k = 1; k < p.length; k++) {
-          if (p[k - 1].x > x || p[k].x < x || p[k].x <= p[k - 1].x || (p[k].looping && Math.cos(p[k].h) < .3)) continue;
-          const h = p[k - 1].y + (p[k].y - p[k - 1].y) * (x - p[k - 1].x) / (p[k].x - p[k - 1].x) + b.dy;
-          if (h <= y && (!da || h > da.y)) da = { y: h, h: p[k].h, z: p[k].z };
+          if (!b.art && (p[k - 1].x > x || p[k].x < x)) continue;
+          const u = this.lege(b, p[k - 1].x, p[k - 1].y), v = this.lege(b, p[k].x, p[k].y);
+          if (u.x > x || v.x < x || v.x <= u.x || (p[k].looping && Math.cos(p[k].h) < .3)) continue;
+          const h = u.y + (v.y - u.y) * (x - u.x) / (v.x - u.x);
+          if (h <= y && (!da || h > da.y)) da = { y: h, h: p[k].h + b.dreh, z: p[k].z };
         }
       }
       return da;
     }
     hoehe(s) { return s.y + s.hub * Math.sin(this.zeit * s.w + s.ph); }
+    // Drehwinkel der Flügel, Ausschlag des Pendels (0 = senkrecht nach unten)
+    winkel(s) { return s.art === 'pendel' ? s.max * Math.sin(this.zeit * s.w + s.ph) : this.zeit * s.w + s.ph; }
+    trifft(s, x, y) {
+      if (s.art === 'fluegel') {
+        for (let i = 0; i < s.arme; i++) {
+          const w = this.winkel(s) + i * TAU / s.arme, c = Math.cos(w), n = Math.sin(w), t = klemme((x - s.x) * c + (y - s.y) * n, 0, s.r);
+          if ((x - s.x - t * c) ** 2 + (y - s.y - t * n) ** 2 < .7 ** 2) return true;
+        }
+        return false;
+      }
+      const w = s.art === 'pendel' ? this.winkel(s) : 0, sx = s.art === 'pendel' ? s.x + s.l * Math.sin(w) : s.x, sy = s.art === 'pendel' ? s.y - s.l * Math.cos(w) : this.hoehe(s);
+      return (sx - x) ** 2 + (sy - y) ** 2 < (s.r + .5) ** 2;
+    }
 
     schritt(gas) {
       if (this.tot) return;
@@ -285,6 +423,7 @@
         const b = B[i];
         // Aufzüge hängen am Motorrad, nicht an der Uhr: Bei der Ankunft stehen sie immer gleich
         if (b.hub && b.beruehrt < 0) b.dy = b.hub * Math.sin((m.x - b.x0) / 15 + b.ph);
+        if (b.art) this.bewege(b, i);
         if (b.bruch && !b.weg && b.beruehrt >= 0 && this.zeit - b.beruehrt > BRUCH) {
           b.weg = true;
           this.melde('bruch', { bahn: b });
@@ -301,24 +440,29 @@
       let b = B[m.bahn];
       const q = this.stelle(b, m.s);
       if (b.schub) m.v += (b.schub - m.v) * Math.min(1, 5 * DT);
-      if (gas) { if (m.v < TEMPO) m.v += KRAFT * (1 - (m.v / TEMPO) ** 3) * DT; else m.v -= 3 * DT; } else m.v -= Math.min(m.v, (q.looping ? 1.5 : ROLLEN) * DT);
+      if (gas) { if (m.v < TEMPO) m.v += KRAFT * (1 - (m.v / TEMPO) ** 3) * DT; else m.v -= 3 * DT; } else m.v -= Math.min(m.v, (q.looping ? 1.5 : b.art === 'faehre' || b.art === 'rad' ? BREMSE : ROLLEN) * DT);
       m.v = Math.max(0, m.v - SCHWERE * Math.sin(q.h) * DT * (q.looping ? .55 : .8));
       m.s += m.v * DT;
-      if (b.beruehrt < 0) { b.beruehrt = this.zeit; if (b.bruch) this.melde('riss', { bahn: b }); }
+      if (b.beruehrt < 0) this.beruehre(b);
       while (m.s >= b.laenge) {
-        const n = B[m.bahn + 1], e = b.punkte[b.punkte.length - 1];
-        if (!n || n.weg || n.x0 - e.x > .5 || Math.abs(n.punkte[0].y + n.dy - e.y - b.dy) > .3) { m.s = b.laenge; this.setzeAufBahn(); return this.hebeAb(); }
+        const n = B[m.bahn + 1], p = b.punkte[b.punkte.length - 1], e = this.lege(b, p.x, p.y), a = n && this.lege(n, n.punkte[0].x, n.punkte[0].y);
+        // Weiter geht es nur, wenn die nächste Bahn direkt anschließt und nicht nach unten abknickt
+        if (!n || n.weg || n.art === 'feder' || Math.abs(a.x - e.x) > .5 || Math.abs(a.y - e.y) > .3 || rund(n.punkte[0].h + n.dreh - p.h - b.dreh) < -.35) { m.s = b.laenge; this.setzeAufBahn(); return this.hebeAb(); }
         m.s -= b.laenge;
         b = B[++m.bahn];
         if (b.schub) this.melde('schub');
       }
       const j = this.setzeAufBahn();
-      if (j.looping) { if (Math.cos(j.h) < .2 && m.v < 3.5) this.hebeAb(); }
+      // Mit Gas kommt man immer herum, sonst hinge man an der steilen Wand fest
+      if (j.looping) { if (!gas && Math.cos(j.h) < .2 && m.v < 3.5) this.hebeAb(); }
       else if (m.v * m.v * j.k + SCHWERE * Math.cos(j.h) < -HALTEN) this.hebeAb();
     }
     hebeAb() {
-      const m = this.rad;
-      Object.assign(m, { boden: false, vx: m.v * Math.cos(m.w), vy: m.v * Math.sin(m.w), dreh: 0, gedreht: 0, luft: 0, w: rund(m.w) });
+      const m = this.rad, b = this.bahnen[m.bahn];
+      // Den Schwung einer beweglichen Bahn nimmt das Motorrad mit
+      const sanft = b.art === 'rad' || b.art === 'faehre';     // sonst flöge man über den nächsten Abschnitt hinweg
+      const vx = sanft ? Math.min(3, b.vx) : b.vx, vy = sanft ? 0 : Math.max(0, b.vy + b.vw * (m.x - b.px - b.dx));
+      Object.assign(m, { boden: false, vx: m.v * Math.cos(m.w) + vx, vy: m.v * Math.sin(m.w) + vy, dreh: 0, gedreht: 0, luft: 0, w: rund(m.w) });
     }
 
     fliege(gas) {
@@ -331,18 +475,21 @@
       else m.dreh *= 1 - 9 * DT;
       m.w += m.dreh * DT; m.gedreht += m.dreh * DT;
       let grund = Infinity;
-      for (let i = Math.max(this.nr, m.bahn - 1); i < B.length && B[i].x0 < m.x + 12; i++) {
+      for (let i = Math.max(this.nr, m.bahn - 1); i < B.length && B[i].x0 < m.x + 30; i++) {
         const b = B[i], p = b.punkte;
         if (b.weg || b.bis < m.x - 12) continue;
-        grund = Math.min(grund, p[0].y + b.dy, p[p.length - 1].y + b.dy);
-        if (b.bis < m.x - 1 || b.x0 > m.x + 1) continue;
+        if (b.x0 < m.x + 12) grund = Math.min(grund, p[0].y + b.dy, p[p.length - 1].y + b.dy);
+        // Rechnet in der Bahn, als läge sie noch so, wie sie gebaut wurde
+        const c0 = Math.cos(b.dreh), s0 = Math.sin(b.dreh), ux = m.x - b.px - b.dx, uy = m.y - b.py - b.dy;
+        const x = b.px + ux * c0 + uy * s0, y = b.py - ux * s0 + uy * c0, vx = m.vx * c0 + m.vy * s0, vy = m.vy * c0 - m.vx * s0;
+        if (p[p.length - 1].x < x - 1 && b.bis < x - 1 || b.x0 > x + 1) continue;
         for (let k = 1; k < p.length; k++) {
           const a = p[k - 1], c = p[k];
-          if (Math.abs(a.x - m.x) > 2.5 || c.x <= a.x || (c.looping && Math.cos(c.h) < .3)) continue;
+          if (Math.abs(a.x - x) > 2.5 || c.x <= a.x || (c.looping && Math.cos(c.h) < .3)) continue;
           const l = Math.hypot(c.x - a.x, c.y - a.y), ex = (c.x - a.x) / l, ey = (c.y - a.y) / l;
-          const rx = m.x - a.x, ry = m.y - a.y - b.dy, t = rx * ex + ry * ey, n = ry * ex - rx * ey;
-          if (t < -.05 || t > l + .05 || n >= MITTE || n < -.9 || m.vy * ex - m.vx * ey >= 0) continue;
-          return n < .05 ? this.stuerze('kante') : this.lande(i, a.s + klemme(t, 0, l), a.h);
+          const rx = x - a.x, ry = y - a.y, t = rx * ex + ry * ey, n = ry * ex - rx * ey;
+          if (t < -.05 || t > l + .05 || n >= MITTE || n < -.9 || vy * ex - vx * ey >= 0) continue;
+          return n < .05 ? this.stuerze('kante') : this.lande(i, a.s + klemme(t, 0, l), a.h + b.dreh);
         }
       }
       if (m.y < (grund === Infinity ? this.tiefe ?? -20 : (this.tiefe = grund - 9))) this.stuerze('tiefe');
@@ -359,6 +506,13 @@
       this.punkte += plus;
       this.melde('landung', { salti: n, perfekt, plus, luft: m.luft, serie: this.serie });
       this.setzeAufBahn();
+      const b = this.bahnen[i];
+      if (b.art === 'feder') {
+        // Wirft immer gleich hoch und genau bis zur nächsten Landung
+        this.beruehre(b);
+        Object.assign(m, { boden: false, vx: (b.nach - m.x) / b.zeit, vy: FEDER, dreh: 0, gedreht: 0, luft: 0, w: 0 });
+        this.melde('feder');
+      }
     }
     stuerze(grund) {
       this.tot = grund;
@@ -370,14 +524,14 @@
       const nah = (liste, f) => { for (const e of liste) if (!e.weg && Math.abs(e.x - m.x) < 2.6) f(e); };
       nah(u.steine, (e) => { if ((e.x - m.x) ** 2 + (e.y - m.y) ** 2 < 1.7) { e.weg = true; this.steine++; this.punkte++; this.melde('stein', { e }); } });
       nah(u.scheiben, (e) => { if (Math.abs(e.x - m.x) < .4 && Math.abs(e.y - m.y) < 2) { e.weg = true; this.punkte += 5 * this.serie; this.melde('scheibe', { e, plus: 5 * this.serie }); } });
-      nah(u.sperren, (e) => { if (!this.gewonnen && (e.x - m.x) ** 2 + (this.hoehe(e) - m.y) ** 2 < (e.r + .5) ** 2) this.stuerze('sperre'); });
+      for (const e of u.sperren) if (!this.gewonnen && Math.abs(e.x - m.x) < 10 && this.trifft(e, m.x, m.y)) this.stuerze('sperre');
     }
 
     // Kopie zum Vorausrechnen (Testfahrer)
     kopie() {
       const k = Object.assign(Object.create(Fahrt.prototype), this, { rad: { ...this.rad }, ereignisse: [] });
       k.bau = Object.assign(Object.create(Bau.prototype), this.bau, {
-        bahnen: this.bau.bahnen.map((b, i) => (i < this.nr || b.x0 > this.rad.x + 260 ? b : { ...b })),
+        bahnen: this.bau.bahnen.map((b, i) => (i < this.nr || b.x0 > this.rad.x + 320 ? b : { ...b })),
         steine: [], scheiben: [],
       });
       k.modus = {};
@@ -385,7 +539,7 @@
     }
   }
 
-  const alles = { Fahrt, LEVEL, WELTEN, TEILE, DT, MITTE, TEMPO, wuerfel, klemme };
+  const alles = { Fahrt, LEVEL, WELTEN, TEILE, HINWEISE, DT, MITTE, TEMPO, wuerfel, klemme };
   globalThis.Rider3D = alles;
   if (typeof module !== 'undefined') module.exports = alles;
 })();

@@ -1,7 +1,7 @@
 // Eingabe, Menüs, Ton und Speichern. Physik: logik.js, Zeichnen: welt.js
 (() => {
   'use strict';
-  const { Fahrt, LEVEL, WELTEN, DT } = Rider3D, SCHLUESSEL = 'rider-3d.v1', RAEDER = RiderWelt.RAEDER;
+  const { Fahrt, LEVEL, WELTEN, HINWEISE, DT } = Rider3D, SCHLUESSEL = 'rider-3d.v1', RAEDER = RiderWelt.RAEDER;
   const $ = (id) => document.getElementById(id), alle = (s, f) => document.querySelectorAll(s).forEach(f);
   const zahl = (n) => n.toLocaleString('de-DE'), ganz = (n) => (Number.isFinite(+n) ? Math.max(0, Math.floor(+n)) : 0);
 
@@ -17,6 +17,7 @@
       offen: Math.min(LEVEL.length, ganz(s.offen)),       // so viele Level sind geschafft
       best: LEVEL.map((_, i) => ganz(s.best?.[i])), endlos: ganz(s.endlos), steine: ganz(s.steine),
       raeder, rad: raeder.includes(s.rad) ? s.rad : 0, ton: s.ton !== false,
+      kennt: Array.isArray(s.kennt) ? s.kennt.filter((n) => HINWEISE[n]) : [],       // Hinweise, die man schon gesehen hat
     };
   }
   const stand = lies();
@@ -96,7 +97,7 @@
     return;
   }
   let seite = 'menue', fahrt = null, gas = false, endlos = stand.offen >= LEVEL.length, level = Math.min(stand.offen, LEVEL.length - 1);
-  let rest = 0, uhr = 0, vorher = 0, danach = 0, probe = stand.rad, farbwelt = 0, tippStufe = 0, probiert = 0;
+  let rest = 0, uhr = 0, vorher = 0, danach = 0, probe = stand.rad, farbwelt = 0, tippStufe = 0, probiert = 0, hinweis = null;
 
   function faerbe(r) { welt.faerbe(r); document.documentElement.style.setProperty('--neon', r.prisma ? '#d9c8ff' : r.farbe); }
   function zeige(s) {
@@ -126,7 +127,7 @@
     farbwelt = endlos ? 0 : LEVEL[level].welt;
     welt.neu(fahrt); welt.welt(farbwelt);
     faerbe(RAEDER[stand.rad]);
-    rest = danach = 0;
+    rest = danach = 0; hinweis = null;
     $('punkte').textContent = '0';
     $('fortschritt').hidden = endlos;
     $('ruf').className = '';
@@ -136,6 +137,13 @@
     $('bild').focus({ preventScroll: true });
   }
   function tipp(text) { $('tipp').hidden = !text; $('tipp').textContent = text; }
+  // Kurz vor einem neuen Teil steht einmal da, was zu tun ist
+  function zeigeHinweis(x) {
+    if (hinweis) { if (x > hinweis.x + 34 || fahrt.tot) { hinweis = null; if (!tippStufe) tipp(''); } return; }
+    if (tippStufe || fahrt.tot || fahrt.gewonnen) return;
+    const a = fahrt.bau.abschnitte.find((e) => e.x > x - 5 && e.x < x + 18 && HINWEISE[e.name] && !stand.kennt.includes(e.name));
+    if (a) { hinweis = a; stand.kennt.push(a.name); tipp(HINWEISE[a.name]); }
+  }
   function ruf(text) {
     const r = $('ruf');
     r.textContent = text; r.className = '';
@@ -143,7 +151,7 @@
     r.className = 'da';
   }
 
-  const GRUND = { dach: 'Auf dem Dach gelandet', kante: 'An der Kante zerschellt', tiefe: 'In die Tiefe gefallen', sperre: 'Von der Walze erwischt' };
+  const GRUND = { dach: 'Auf dem Dach gelandet', kante: 'An der Kante zerschellt', tiefe: 'In die Tiefe gefallen', sperre: 'In ein rotes Hindernis gefahren' };
   function beende() {
     const f = fahrt, p = f.punkte + (endlos ? Math.floor(f.rad.x / 10) : 0);
     probiert++;
@@ -172,6 +180,8 @@
       if (e.art === 'scheibe') { ton.klirr(.32); ruf(`Durchs Glas +${e.plus}`); }
       if (e.art === 'bruch') ton.klirr(.16, .35);
       if (e.art === 'riss') ton.glocke(2600 + Math.random() * 900, 0, .03, .1);
+      if (e.art === 'feder') { ton.glocke(196, 0, .16, .5); ton.glocke(392, .06, .1, .5); }
+      if (e.art === 'bewegt' && e.bahn.art !== 'feder') ton.glocke(262, 0, .06, .35);
       if (e.art === 'schub') { ton.glocke(392, 0, .08, .4); ton.glocke(784, .07, .08, .4); }
       if (e.art === 'landung') {
         if (e.salti || e.perfekt) {
@@ -209,6 +219,7 @@
         else { const w = Math.floor(Math.max(0, m.x) / 700) % 4; if (w !== farbwelt) farbwelt = w; welt.welt(farbwelt, Math.min(.99, dt * .8)); }
         if (tippStufe === 1 && gas && m.v > 14) { tippStufe = 2; tipp(''); }
         if (tippStufe === 2 && !m.boden && m.luft > .15) { tippStufe = 3; tipp('In der Luft halten: Salto. Loslassen: gerade landen'); }
+        zeigeHinweis(m.x);
         if (danach && (danach -= dt) <= 0) beende();
       }
     }
