@@ -279,14 +279,14 @@ globalThis.RiderWelt = (() => {
       [.88, [.29, 0], [.25, .13], [.19, .19], [.14, .11], [.13, 0]],
       [1.16, [.1, 0], [.09, .03], [.08, .04], [.07, .02], [.06, 0]],
     ]), lack);
-    // Heck, läuft spitz nach oben aus
+    // Kurzes Heck, endet noch über dem Hinterrad
     da(schliff([
-      [-1.34, [.72, 0], [.71, .02], [.7, .03], [.69, .02], [.68, 0]],
-      [-1.02, [.58, 0], [.54, .1], [.47, .15], [.43, .07], [.42, 0]],
+      [-.98, [.55, 0], [.54, .03], [.52, .05], [.49, .03], [.48, 0]],
+      [-.84, [.49, 0], [.46, .1], [.39, .14], [.34, .07], [.33, 0]],
       [-.68, [.4, 0], [.36, .12], [.29, .18], [.22, .09], [.2, 0]],
       [-.36, [.3, 0], [.27, .1], [.19, .14], [.1, .08], [.06, 0]],
     ]), lack);
-    da(schliff([[-.86, [.53, 0], [.51, .07], [.45, .1], [.44, .05], [.44, 0]], [-.56, [.43, 0], [.4, .1], [.33, .12], [.32, .06], [.32, 0]], [-.26, [.44, 0], [.38, .08], [.3, .1], [.3, .05], [.3, 0]]]), dunkel);
+    da(schliff([[-.78, [.51, 0], [.49, .07], [.43, .1], [.42, .05], [.42, 0]], [-.56, [.43, 0], [.4, .1], [.33, .12], [.32, .06], [.32, 0]], [-.26, [.44, 0], [.38, .08], [.3, .1], [.3, .05], [.3, 0]]]), dunkel);
     da(schliff([[.3, [.53, 0], [.5, .1], [.45, .15], [.43, .08], [.42, 0]], [.48, [.62, 0], [.56, .1], [.44, .19], [.4, .1], [.38, 0]], [.9, [.33, 0], [.3, .08], [.25, .13], [.22, .06], [.22, 0]]]), scheibe).renderOrder = 3;
     const raeder = [[-.74, 1.7], [.76, 1.15]].map(([x, dick]) => {
       const r = new T.Group();
@@ -307,11 +307,11 @@ globalThis.RiderWelt = (() => {
       stab(rot, [-.6, -.02, e * .24], [-.63, -.005, e * .245], .034);
       klinge(lack, .4, .12, e * .3, .46, .1, .035, .28);                   // Klingen an den Seiten
       klinge(lack, .02, -.16, e * .24, .36, .09, .03, -.18);
-      klinge(lack, -.86, .4, e * .16, .32, .06, .025, -.36);
+      klinge(lack, -.72, .36, e * .16, .22, .05, .025, -.36);
       klinge(licht, .3, .02, e * .3, .3, .014, .012, .28);
       klinge(licht, .93, .2, e * .15, .1, .025, .02, -.35);
     }
-    klinge(rot, -1.2, .62, 0, .07, .035, .12);
+    klinge(rot, -.96, .52, 0, .06, .035, .1);
     alles.matrixAutoUpdate = false;
     return {
       alles, raeder,
@@ -634,7 +634,7 @@ ${HIMMEL} varying vec3 vOrt; void main() {
         fleck.visible = !!u && !kreis && rad.alles.visible;
         if (u) { const ab = Math.max(0, m.y - u.y - MITTE); S.setScalar(1 + ab * .05); lage(fleck.matrix, x, u.y + .05, u.z, u.h, 0, S); fleck.matrixWorldNeedsUpdate = true; fleck.material.uniforms.uKraft.value = 1 / (1 + ab * .06); }
         if (rad.alles.visible && dt) {
-          O.set(-1.1, .42, 0).applyMatrix4(rad.alles.matrix); Y.setFromMatrixColumn(rad.alles.matrix, 1);
+          O.set(-.95, .4, 0).applyMatrix4(rad.alles.matrix); Y.setFromMatrixColumn(rad.alles.matrix, 1);
           spurPunkte.unshift([O.x, O.y, O.z, O.x + Y.x * .16, O.y + Y.y * .16, O.z + Y.z * .16]);
           spurPunkte.length = Math.min(spurPunkte.length, LANG);
         }
