@@ -13,7 +13,7 @@ export async function erzeuge() {
   s.on('pageerror', (e) => { throw e; }); s.on('console', (m) => { if (m.type() === 'error') console.error(m.text()); });
   await s.setContent('<body></body>');
   await s.addScriptTag({ content: lies('../rider-3d/three.min.js') });
-  await s.addScriptTag({ content: lies('../rider-3d/logik.js') });
+  await s.addScriptTag({ content: lies('logik.js') });
   const welt = lies('../rider-3d/welt.js'), stelle = '    RAEDER, FARBEN,\n    starte(leinwand)';
   if (!welt.includes(stelle)) throw new Error('welt.js hat sich geändert');
   await s.addScriptTag({ content: welt.replace(stelle, '    glas, schliff, facetten, motorrad, U,\n' + stelle) });

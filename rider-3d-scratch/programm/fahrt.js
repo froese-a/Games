@@ -1,8 +1,8 @@
-// Figur „Fahrt“: Fahrphysik und 3D-Bild. Übertragen aus ../rider-3d/logik.js und welt.js
+// Figur „Fahrt“: Fahrphysik und 3D-Bild. Übertragen aus logik.js und ../rider-3d/welt.js
 const PI = 3.14159265359, TAU = 6.28318530718, DT = 1 / 60;
 const MITTE = 0.62, KRAFT = 24, TEMPO = 21, SCHWERE = 15, ROLLEN = 7, DREHEN = 8.2, WARTEN = 0.12, STURZ = 1.25, PERFEKT = 0.2;
 const HAUCH = 60 * 16777216, HALB = 130 * 16777216;   // Durchsichtigkeit steckt im obersten Byte der Stiftfarbe
-const HINTEN = 0.74, VORN = 0.76, RADIUS = 0.37, NICKEN = 13, BRUCH = 0.5, BREMSE = 45, FEDER = 13.5;
+const HINTEN = 0.74, VORN = 0.76, RADIUS = 0.37, NICKEN = 13, BRUCH = 0.5, BREMSE = 45, FEDER = 13.5, SCHLEUDER = 3;
 const NAH = 1.7, HORIZONT = 55, MASS = 52.4;
 
 let bahn, seg, ms, boden, vx, vy, vz, dreh, gedreht, luft, nick, nv, mh, druck, dv, zeit, nr;
@@ -99,22 +99,25 @@ function bewege(nummer) {
   vorX = zdx[k]; vorY = zdy[k]; vorD = zdreh[k];
   if (a === 1) {
     if (boden === 1 && bahn === nummer) {
-      schwung -= (2 * ms / PunktS[BahnBis[nummer]] - 1) * 9 * DT;
+      // Kippt gemächlich und wird zum Anschlag hin langsamer
+      schwung -= (2 * ms / PunktS[BahnBis[nummer]] - 1) * 4 * DT;
+      if (schwung < -0.6) schwung = -0.6;
+      b = (zdreh[k] + BahnB[nummer]) * -5 - 0.03; if (schwung < b) schwung = b;
       b = zdreh[k] + schwung * DT;
       if (b >= BahnA[nummer]) { b = BahnA[nummer]; schwung = 0; }
-      if (b <= 0 - BahnA[nummer]) { b = 0 - BahnA[nummer]; schwung = 0; }
+      if (b <= 0 - BahnB[nummer]) { b = 0 - BahnB[nummer]; schwung = 0; }
       zdreh[k] = b;
     }
   }
   if (a === 2) { if (zber[k] >= 0) zdy[k] = -0.7 * exp(-5 * seit) * cos(22 * seit); return; }
-  if (a === 3) { b = seit / 0.75; if (b > 1) b = 1; zdreh[k] = BahnA[nummer] * b * b; }
+  if (a === 3) { sanft(seit / 1.1); zdreh[k] = BahnA[nummer] * e1; }
   if (a === 4) {
     b = 0;
     if (!(boden === 1 && bahn === nummer)) {
-      if (mx < BahnX0[nummer] - 1) b = BahnA[nummer] * (BahnX0[nummer] - 1 - mx);
-      else if (mx > BahnX1[nummer] + 2) b = BahnA[nummer] * (BahnX1[nummer] + 2 - mx);
+      if (mx < BahnX0[nummer] - 1) b = BahnX0[nummer] - 1 - mx;
+      else if (mx > BahnX1[nummer] + 2) b = BahnX1[nummer] + 2 - mx;
     }
-    zdreh[k] = b;
+    zdreh[k] = BahnA[nummer] * b * abs(b) / (abs(b) + 10);
   }
   if (a === 5) {
     if (zber[k] < 0) { b = BahnA[nummer] - BahnC[nummer] - 9 - mx; if (b < 0) b = 0; b = b * -0.06; } else { sanft(seit / 2.4); b = PI * e1; }
@@ -122,6 +125,12 @@ function bewege(nummer) {
     zdx[k] = BahnC[nummer] * cos(b); zdy[k] = BahnC[nummer] * sin(b);
   }
   if (a === 6) { sanft(seit / BahnC[nummer]); zdx[k] = BahnA[nummer] * e1; zdy[k] = BahnB[nummer] * e1; }
+  if (a === 7) { b = 0.9 * seit * seit; if (b > 6) b = 6; zdy[k] = 0 - b; }
+  if (a === 8) {
+    if (zber[k] < 0) { b = (BahnX0[nummer] - 9 - mx) * 0.04; if (b < 0) b = 0; if (b > TAU) b = TAU; b = 0 - cos(b); } else { sanft(seit / BahnC[nummer]); b = 2 * e1 - 1; }
+    b = b * BahnA[nummer]; zdx[k] = BahnB[nummer] * sin(b); zdy[k] = BahnB[nummer] * (1 - cos(b));
+  }
+  if (a === 9) { b = (BahnC[nummer] - mx) * 0.045; if (b < 0) b = 0; if (b > 1.25 - BahnB[nummer]) b = 1.25 - BahnB[nummer]; zdreh[k] = BahnA[nummer] * (BahnB[nummer] + b); }
   if (bahn === nummer) { bvx = (zdx[k] - vorX) / DT; bvy = (zdy[k] - vorY) / DT; bvw = (zdreh[k] - vorD) / DT; }
 }
 function beruehre(nummer) {
@@ -162,7 +171,7 @@ function fahre(gas) {
   if (BahnSchub[bahn] > 0) mv += (BahnSchub[bahn] - mv) * 5 * DT;
   if (gas === 1) {
     if (mv < TEMPO) mv += KRAFT * (1 - mv * mv * mv / (TEMPO * TEMPO * TEMPO)) * DT; else mv -= 3 * DT;
-  } else if (ql === 1) mv -= 1.5 * DT; else if (a > 4) mv -= BREMSE * DT; else mv -= ROLLEN * DT;
+  } else if (ql === 1) mv -= 1.5 * DT; else if (a === 5 || a === 6 || a === 8) mv -= BREMSE * DT; else mv -= ROLLEN * DT;
   if (mv < 0) mv = 0;
   if (ql === 1) mv -= SCHWERE * sin(qh) * DT * 0.55; else mv -= SCHWERE * sin(qh) * DT * 0.8;
   if (mv < 0) mv = 0;
@@ -198,9 +207,9 @@ function nicke(gas) {
 }
 function hebeAb() {
   // Den Schwung einer beweglichen Bahn nimmt das Motorrad mit
-  a = bvx; b = bvy + bvw * (mx - BahnMitteX[bahn] - zdx[bahn - versatz]);
-  if (b < 0) b = 0;
-  if (BahnArt[bahn] > 4) { if (a > 3) a = 3; b = 0; }
+  a = bvx; b = (bvy + bvw * (mx - BahnMitteX[bahn] - zdx[bahn - versatz])) * 0.4;
+  if (b < 0) b = 0; if (b > SCHLEUDER) b = SCHLEUDER;
+  if (BahnArt[bahn] === 5 || BahnArt[bahn] === 6 || BahnArt[bahn] === 8) { if (a > 3) a = 3; b = 0; }
   boden = 0; vx = mv * cos(mh) + a; vy = mv * sin(mh) + b;
   dreh = nv; if (dreh > 2) dreh = 2; if (dreh < -2) dreh = -2;
   gedreht = nick; luft = 0; rund(mw); mw = w; nick = 0; nv = 0;
@@ -312,7 +321,20 @@ function sammle() {
       splitter(ScheibeX[i], ScheibeY[i], 26, 2.6, 5, 14, 0, 0.6, 8);
     }
   }
-  if (Gewonnen === 0) for (i = LevelSperreVon[Strecke]; i <= LevelSperreBis[Strecke]; i++) if (abs(SperreX[i] - mx) < 10) trifft(i);
+  for (i = LevelSperreVon[Strecke]; i <= LevelSperreBis[Strecke]; i++) {
+    if (SperreArt[i] > 2) { if (boden === 0) hilft(i); } else if (Gewonnen === 0 && abs(SperreX[i] - mx) < 10) trifft(i);
+  }
+}
+// Luftstrom und Ringe helfen: Sie tragen oder geben Schwung
+function hilft(nummer) {
+  a = mx - SperreX[nummer]; b = my - SperreY[nummer];
+  if (SperreArt[nummer] === 3) {
+    if (abs(a) > SperreRadius[nummer] || b < -9) return;
+    vy += (SCHWERE - b * 3 - vy * 2.4) * DT;
+    if (vx < 15) vx += 12 * DT;
+  } else if (a >= 0 && a < vx * DT && abs(b) < SperreRadius[nummer]) {
+    vx = 20; vy = 6.5 - b; sende('Schub'); splitter(mx, my, 10, 3, 4, 12, 1, 0.3, -79);
+  }
 }
 // Lage eines roten Hindernisses: px, py Mitte, o Winkel
 function sperreLage(nummer) {
@@ -374,7 +396,7 @@ function kamera() {
   grundDa = boden; grundY = qy; grundH = qh;
   if (boden === 0) {
     i = bahn; grundY = -9999;
-    while (i <= bis && BahnX0[i] <= mx + 6) {
+    while (i <= bis && BahnX0[i] <= mx + 12) {
       k = i - versatz;
       if (zweg[k] === 0 && BahnX0[i] + zdx[k] <= mx && BahnX1[i] + zdx[k] >= mx) {
         p0 = zseg[k]; px = mx - zdx[k];
@@ -559,6 +581,15 @@ function gestell(nummer) {
     stab(e1, e2, -2, e1 - 3, -25, -2.6, 0.2); stab(e1, e2, -2, e1 + 3, -25, -2.6, 0.2); return;
   }
   if (f === 6) { stab(BahnMitteX[nummer], BahnMitteY[nummer] - 0.75, 0, BahnMitteX[nummer] + BahnA[nummer], BahnMitteY[nummer] + BahnB[nummer] - 0.75, 0, 0.12); stab(wo - 1.2, hub - 0.65, 0, wo + 1.2, hub - 0.65, 0, 0.5); return; }
+  if (f === 8) {
+    // Seile bis zum Drehpunkt. Der Bock steht nur auf der Seite, die der Kamera abgewandt ist
+    e1 = BahnMitteX[nummer]; e2 = BahnMitteY[nummer] + BahnB[nummer]; d = (BahnX1[nummer] - BahnX0[nummer]) * 0.45;
+    stab(e1, e2, -1.9, e1 - 4, -25, -2.6, 0.2); stab(e1, e2, -1.9, e1 + 4, -25, -2.6, 0.2);
+    for (i = -1; i < 2; i += 2) {
+      stab(e1, e2, i * 1.9, wo - d, hub, i * 1.3, 0.1); stab(e1, e2, i * 1.9, wo + d, hub, i * 1.3, 0.1);
+    }
+    stab(e1, e2, -1.9, e1, e2, 1.9, 0.3); return;
+  }
   if (f === 2) {
     stiftFarbe(16762920);
     for (j = 0; j < 3; j++) { e1 = BahnX0[nummer] + 1 + j * (BahnX1[nummer] - BahnX0[nummer] - 2) / 2; w = j; for (i = 0; i < 4; i++) { klingel = j; stab(e1 - 0.45 + 0.9 * (i % 2), hub - 0.45 - i * (2 + zdy[k]) / 4, 0.9, e1 + 0.45 - 0.9 * (i % 2), hub - 0.45 - (i + 1) * (2 + zdy[k]) / 4, 0.9, 0.12); j = klingel; } }
@@ -570,7 +601,21 @@ function gestell(nummer) {
   }
   stab(wo, hub - 0.35, -1.9, wo, hub - 0.35, 1.9, 0.5); stab(wo, hub - 0.35, -1.8, wo - 1.6, -25, -1.8, 0.2); stab(wo, hub - 0.35, -1.8, wo + 1.6, -25, -1.8, 0.2);
 }
+// Helle Striche steigen aus zwei Düsenreihen auf
+function maleWind(nummer) {
+  d = SperreX[nummer]; e1 = SperreRadius[nummer]; e2 = SperreY[nummer] - 9;
+  stiftFarbe(NeonB[Welt]);
+  for (i = -1; i < 2; i += 2) stab(d - e1, e2, i * 1.8, d + e1, e2, i * 1.8, 0.12);
+  mische(NeonB[Welt], 0.5, 120); f = b;
+  for (i = 0; i < 26; i++) {
+    s = (uhr * 11 + i * 4.7) % 12; stiftFarbe(f + HAUCH + HALB * (s > 8));
+    wo = d + e1 * (i - 12.5) / 13; hub = (i % 3 - 1) * 1.6;
+    if (wo > mx - 2) stab(wo, e2 + s, hub, wo, e2 + s + 2.6, hub, 0.2);
+  }
+}
 function malePfosten(nummer) {
+  if (SperreArt[nummer] === 3) { maleWind(nummer); return; }
+  if (SperreArt[nummer] === 4) return;
   sperreLage(nummer); f = SperreArt[nummer]; wo = SperreX[nummer]; hub = SperreY[nummer]; d = o; klingel = py; s = px;
   e1 = hub + 3.9; e2 = hub - 3.7; if (f === 1) { e1 = hub; e2 = hub - 3.8; } if (f === 2) { e1 = hub; e2 = hub - 8.8; }
   stiftFarbe(16727895 + HAUCH); stab(wo, e2, -1.42, wo, e1, -1.42, 0.5); stab(wo, e2, 1.42, wo, e1, 1.42, 0.5);
@@ -601,9 +646,13 @@ function maleDinge() {
     ort(ScheibeX[i], ScheibeY[i], 0);
     if (pd > 3 && abs(px) < 280) { kostuem('scheibe'); effektFarbe(ScheibenTon[Welt]); effektGeist(pd / 2.4); groesse(ps * 5); gehe(px, py); stemple(); }
   }
-  for (i = LevelSperreBis[Strecke]; i >= LevelSperreVon[Strecke]; i--) if (SperreX[i] > mx - 5 && SperreX[i] < mx + SICHT && !(SperreArt[i] === 1)) {
+  for (i = LevelSperreBis[Strecke]; i >= LevelSperreVon[Strecke]; i--) if (SperreX[i] > mx - 5 && SperreX[i] < mx + SICHT && !(SperreArt[i] === 1 || SperreArt[i] === 3)) {
+    if (SperreArt[i] === 4) {
+      ort(SperreX[i], SperreY[i], 0);
+      if (pd > 3 && abs(px) < 300) { kostuem('tor'); effektFarbe(-79); effektGeist(pd / 2.4); groesse(ps * 10 * SperreRadius[i] / 4.6 * (1 + 0.04 * sin(uhr * 6))); gehe(px, py); stemple(); }
+    } else {
     sperreLage(i); klingel = o; ort(px, py, 0);
-    if (pd > 3 && abs(px) < 260) { kostuem('walze'); effektFarbe(0); effektGeist(pd / 2.4); groesse(ps * 5 * SperreRadius[i] / 1.15); richte(90 + 20 * (SperreArt[i] === 2) * sin(klingel)); gehe(px, py); stemple(); }
+    if (pd > 3 && abs(px) < 260) { kostuem('walze'); effektFarbe(0); effektGeist(pd / 2.4); groesse(ps * 5 * SperreRadius[i] / 1.15); richte(90 + 20 * (SperreArt[i] === 2) * sin(klingel)); gehe(px, py); stemple(); } }
   }
   richte(90); effektFarbe(0);
   for (i = LevelSteinBis[Strecke]; i >= steinNr; i--) if (SteinX[i] < mx + 95 && SteinWeg[i - LevelSteinVon[Strecke] + 1] === 0) {
@@ -621,7 +670,7 @@ function male() {
       maleBahn(schritte);
     }
   }
-  for (schritte = LevelSperreBis[Strecke]; schritte >= LevelSperreVon[Strecke]; schritte--) if (SperreX[schritte] > mx - 5 && SperreX[schritte] < mx + 100) malePfosten(schritte);
+  for (schritte = LevelSperreBis[Strecke]; schritte >= LevelSperreVon[Strecke]; schritte--) if (SperreX[schritte] + SperreRadius[schritte] * (SperreArt[schritte] === 3) > mx - 5 && SperreX[schritte] < mx + 100) malePfosten(schritte);
   maleSpur();
   maleDinge();
   // Lichtfleck: zeigt in der Luft, wo man landet

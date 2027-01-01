@@ -1,18 +1,13 @@
-// Holt die 40 Level aus ../rider-3d/logik.js, dünnt ihre Punkte aus und legt sie als Listen für Scratch ab.
+// Holt die 40 Level aus logik.js, dünnt ihre Punkte aus und legt sie als Listen für Scratch ab.
 // Dieselben ausgedünnten Strecken fährt auch der Testfahrer (pruefe.mjs), nur in JavaScript.
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const quelle = fs.readFileSync(new URL('../rider-3d/logik.js', import.meta.url), 'utf8');
-function tausche(t, a, b) { if (!t.includes(a)) throw new Error('logik.js hat sich geändert, nicht gefunden: ' + a); return t.replace(a, b); }
-let t = tausche(quelle, 'DT = 1 / 120', 'DT = 1 / 60');          // Scratch schafft 30 Bilder je Sekunde, also zwei Schritte je Bild
-t = tausche(t, 'const alles = { Fahrt,', 'const alles = { Bau, haengeAn, waehle, Fahrt,');
-t = tausche(t, 'Math.abs(a.x - x) > 2.5', 'Math.abs(a.x - x) > 3.2');            // die ausgedünnten Punkte liegen weiter auseinander
 const umgebung = {}; umgebung.globalThis = umgebung;
-vm.runInNewContext(t, Object.assign(umgebung, { Math, console }));
+vm.runInNewContext(fs.readFileSync(new URL('logik.js', import.meta.url), 'utf8'), Object.assign(umgebung, { Math, console }));
 export const R = umgebung.Rider3D;
 
-export const ARTEN = { fest: 0, wippe: 1, feder: 2, kipp: 3, propeller: 4, rad: 5, faehre: 6 };
+export const ARTEN = { fest: 0, wippe: 1, feder: 2, kipp: 3, propeller: 4, rad: 5, faehre: 6, sink: 7, schaukel: 8, bruecke: 9 };
 const r3 = (v) => Math.round(v * 1000) / 1000, r5 = (v) => Math.round(v * 1e5) / 1e5;
 
 // Von den dichten Punkten bleibt nur, was man für Kurven und Sprossen braucht
@@ -27,7 +22,7 @@ function duenne(b) {
   });
   b.punkte = neu;
   b.laenge = neu[neu.length - 1].s; b.x0 = neu[0].x; b.x1 = neu[neu.length - 1].x; b.bis = r3(b.bis);
-  for (const n of ['px', 'py', 'max', 'nach', 'zeit', 'tempo', 'weit', 'hoch', 'dauer', 'ph', 'hub', 'schub']) if (typeof b[n] === 'number') b[n] = r5(b[n]);
+  for (const n of ['px', 'py', 'max', 'nach', 'zeit', 'tempo', 'weit', 'hoch', 'dauer', 'unten', 'seil', 'rest', 'zu', 'ph', 'hub', 'schub']) if (typeof b[n] === 'number') b[n] = r5(b[n]);
   if (b.rad && !b.rad.rund) Object.assign(b.rad, { x: r5(b.rad.x), y: r5(b.rad.y), r: r5(b.rad.r), rund: true });
   if (b.art === 'wippe') b.dreh = b.max;
 }
@@ -91,7 +86,7 @@ export function alsListen() {
       });
       L.BahnBis.push(L.PunktX.length);
       L.BahnX0.push(b.x0); L.BahnX1.push(b.x1); L.BahnEnde.push(b.bis); L.BahnArt.push(art); L.BahnMitteX.push(r5(b.px)); L.BahnMitteY.push(r5(b.py));
-      const [a, c, d] = { 0: [0, 0, 0], 1: [b.max, 0, 0], 2: [b.nach, b.zeit, 0], 3: [b.max, 0, 0], 4: [b.tempo, 0, 0], 5: [b.rad?.x, b.rad?.y, b.rad?.r], 6: [b.weit, b.hoch, b.dauer] }[art];
+      const [a, c, d] = { 0: [0, 0, 0], 1: [b.max, b.unten, 0], 2: [b.nach, b.zeit, 0], 3: [b.max, 0, 0], 4: [b.tempo, 0, 0], 5: [b.rad?.x, b.rad?.y, b.rad?.r], 6: [b.weit, b.hoch, b.dauer], 7: [0, 0, 0], 8: [b.max, b.seil, b.dauer], 9: [b.seite, b.rest, b.zu] }[art];
       L.BahnA.push(a); L.BahnB.push(c); L.BahnC.push(d); L.BahnPhase.push(b.ph || 0); L.BahnBruch.push(b.bruch ? 1 : 0); L.BahnSchub.push(b.schub || 0); L.BahnHub.push(b.hub || 0);
       L.BahnStueckVon.push(L.StueckVon.length + 1);
       for (const [x, y] of stuecke(p)) { L.StueckVon.push(von + x); L.StueckBis.push(von + y); }
@@ -100,8 +95,8 @@ export function alsListen() {
     for (const e of u.steine) { L.SteinX.push(e.x); L.SteinY.push(e.y); }
     for (const e of u.scheiben) { L.ScheibeX.push(e.x); L.ScheibeY.push(e.y); }
     for (const e of u.sperren) {
-      // 0 Walze, 1 Flügel, 2 Pendel. Hub: bei der Walze der Weg, beim Pendel die Länge
-      L.SperreArt.push(e.art === 'fluegel' ? 1 : e.art === 'pendel' ? 2 : 0); L.SperreX.push(e.x); L.SperreY.push(e.y); L.SperreRadius.push(e.r); L.SperreHub.push(e.art === 'pendel' ? e.l : e.hub || 0); L.SperreTempo.push(e.w); L.SperrePhase.push(e.ph);
+      // 0 Walze, 1 Flügel, 2 Pendel, 3 Luftstrom, 4 Ring. Hub: bei der Walze der Weg, beim Pendel die Länge
+      L.SperreArt.push(Math.max(0, [, 'fluegel', 'pendel', 'wind', 'ring'].indexOf(e.art))); L.SperreX.push(e.x); L.SperreY.push(e.y); L.SperreRadius.push(e.r); L.SperreHub.push(e.art === 'pendel' ? e.l : e.hub || 0); L.SperreTempo.push(e.w); L.SperrePhase.push(e.ph);
     }
     if (!was.schau) for (const e of u.abschnitte) if (R.HINWEISE[e.name]) { L.TippX.push(Math.round(e.x)); L.TippName.push(e.name); }
     L.LevelBahnBis.push(L.BahnVon.length); L.LevelSteinBis.push(L.SteinX.length); L.LevelScheibeBis.push(L.ScheibeX.length); L.LevelSperreBis.push(L.SperreX.length); L.LevelTippBis.push(L.TippX.length);

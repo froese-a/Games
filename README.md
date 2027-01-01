@@ -60,7 +60,7 @@ Das Glas ist eine eigene, sparsame Formel statt echter Lichtbrechung, damit es a
 - **Sprache:** Im Scratch-Projekt ist alles englisch, vom Menü bis zu Variablen und Blöcken. Der Quelltext bleibt deutsch, die Übersetzung steht in `englisch.mjs`. Fehlt dort ein Name, bricht der Bau ab.
 - **3D:** Strecke, Gestänge und Lichtspur zeichnet der Stift. Säulen, Kristalle und Scheiben sind gestempelte Bilder. Die Fahrzeuge sind in 56 Winkeln vorgerendert (`modelle.js`), der Farbeffekt färbt sie um.
 - **Farbüberlagerung:** Jede Schiene besteht aus vier Linien übereinander, von breit und dunkel bis schmal und hell. Darüber liegt die Figur „ColorOverlay“.
-- **Level:** `strecken.mjs` übernimmt die 40 Level aus `rider-3d/logik.js`. Nach Änderungen dort neu bauen.
+- **Level:** `rider-3d-scratch/logik.js` ist eine eigene Fassung mit sanfteren Plattformen und neun weiteren Abschnitten (Zugbrücke, Luftstrom, Ringe, Schaukel, Sinkplatten, zwei Wege, Korkenzieher, Treppe, Achterbahn). `AB` legt fest, ab welchem Level ein Abschnitt vorkommt, `PLAN` mischt ohne Wiederholung im Level. `strecken.mjs` macht daraus Listen. Physik immer in `logik.js` und `programm/fahrt.js` zugleich ändern.
 - **Bauen und prüfen:** im Ordner `npm install`, dann `npm run bauen` und `npm run pruefen` (etwa eine Minute). Der Test fährt alle Level im echten Scratch-Kern.
 - **Spielstand:** Scratch merkt sich nach dem Neuladen nichts, deshalb gibt es im Menü einen Code zum Aufschreiben.
 
